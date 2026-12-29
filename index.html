@@ -711,7 +711,7 @@
     function esClaveImagenReaccion(key) {
       if (typeof key !== "string" || !key.startsWith(PREFIJO_IMG_REACCION)) return false;
       const url = key.slice(PREFIJO_IMG_REACCION.length);
-      return new RegExp(`^https://[A-Za-z0-9.-]+\\.supabase\\.co/storage/v1/object/public/${BUCKET}/[A-Za-z0-9._-]+$`, "i").test(url);
+      return new RegExp(`^https://[A-Za-z0-9.-]+\\.supabase\\.co/storage/v1/object/public/${BUCKET}/stickers/[A-Za-z0-9._-]+$`, "i").test(url);
     }
 
     function renderContenidoReaccion(key) {
