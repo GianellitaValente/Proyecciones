@@ -953,10 +953,11 @@
       <h3 id="shareModalTitle">Compartir confesión</h3>
       <p>Copia el enlace directo o descarga una tarjeta con el mensaje, imagen (si existe) y el estado actual de la encuesta.</p>
       <div class="share-preview-wrap" id="shareCanvasWrap"></div>
-      <div class="modal-actions">
+      <div class="modal-actions" style="flex-wrap:wrap;">
         <button type="button" class="mini-btn" id="btnCopyShareLink">Copiar enlace</button>
-        <button type="button" class="reply-send" id="btnDownloadShareCard">Descargar imagen</button>
-        <button type="button" class="mini-btn pink" id="btnCloseShareModal">Cerrar</button>
+        <button type="button" class="mini-btn pink" id="btnDownloadShareCard">Descargar imagen</button>
+        <button type="button" class="reply-send" id="btnShareNative">Compartir imagen + link</button>
+        <button type="button" class="mini-btn" id="btnCloseShareModal">Cerrar</button>
       </div>
     </div>
   </div>
@@ -1138,6 +1139,46 @@
       a.href = shareCardDataUrl;
       a.download = "confesion-card.png";
       a.click();
+    });
+
+    document.getElementById("btnShareNative").addEventListener("click", async () => {
+      if (!shareCardDataUrl) return;
+      const shareText = `Mira esta confesión: ${shareCardLink}`;
+      try {
+        const res = await fetch(shareCardDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], "confesion-card.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "Muro de confesiones",
+            text: "Mira esta confesión",
+            url: shareCardLink,
+            files: [file]
+          });
+          setStatus("Compartido.");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.warn("Native share files fallback:", err);
+      }
+      // Fallback para navegadores de escritorio que no soportan compartir archivos
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: "Muro de confesiones", text: shareText, url: shareCardLink });
+          return;
+        }
+      } catch {}
+      try {
+        await navigator.clipboard.writeText(shareText);
+        const a = document.createElement("a");
+        a.href = shareCardDataUrl;
+        a.download = "confesion-card.png";
+        a.click();
+        setStatus("Tu navegador no permite enviar imagen+link juntos: se descargó la imagen y se copió el enlace.");
+      } catch {
+        setStatus("Descarga la imagen y copia el enlace por separado.", true);
+      }
     });
 
     const draftHintEl = document.getElementById("draftHint");
