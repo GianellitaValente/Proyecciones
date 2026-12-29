@@ -1340,7 +1340,7 @@
     });
 
     searchInputEl.addEventListener("input", () => {
-      busquedaTexto = searchInputEl.value.trim().toLowerCase();
+      busquedaTexto = searchInputEl.value.trim();
       renderizarFeed();
     });
 
@@ -1614,6 +1614,23 @@
 
     function normalizarTextoReaccion(raw) {
       return (raw || "").trim().replace(/\s+/g, " ");
+    }
+
+    function normalizarBusqueda(texto) {
+      if (typeof texto !== "string") return "";
+      let t = texto.toLowerCase();
+      try {
+        t = t.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      } catch {
+        t = t
+          .replace(/[áàäâã]/g, "a")
+          .replace(/[éèëê]/g, "e")
+          .replace(/[íìïî]/g, "i")
+          .replace(/[óòöôõ]/g, "o")
+          .replace(/[úùüû]/g, "u")
+          .replace(/ñ/g, "n");
+      }
+      return t.replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
     }
 
     function contarPalabras(texto) {
@@ -1957,10 +1974,13 @@
         .filter(item => !filtroEtiqueta || (item.etiqueta || "") === filtroEtiqueta)
         .filter(item => {
           if (!busquedaTexto) return true;
-          const enConf = (item.mensaje || "").toLowerCase().includes(busquedaTexto) || (item.nombre || "").toLowerCase().includes(busquedaTexto);
-          if (enConf) return true;
+          const tokens = normalizarBusqueda(busquedaTexto).split(" ").filter(Boolean);
+          if (!tokens.length) return true;
+          const textoConf = normalizarBusqueda(`${item.mensaje || ""} ${item.nombre || ""} ${item.etiqueta || ""}`);
           const reps = respuestasPorConf[String(item.id)] || [];
-          return reps.some(r => (r.mensaje || "").toLowerCase().includes(busquedaTexto));
+          const textoReps = reps.map(r => normalizarBusqueda(`${r.mensaje || ""} ${r.nombre || ""}`)).join(" ");
+          const corpus = `${textoConf} ${textoReps}`;
+          return tokens.every(tok => corpus.includes(tok));
         })
         .filter(item => !soloPopulares || puntuacionPopularidad(item) > 0)
         .sort((a, b) => {
