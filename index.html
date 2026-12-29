@@ -109,6 +109,31 @@
     .status { font-size: 0.86rem; color: #9ab366; font-weight: 600; }
     .status.error { color: #d65d82; }
 
+    .notif-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: #fff3f7;
+      border: 1.5px solid #f4b6ca;
+      color: #b85879;
+      border-radius: 20px;
+      padding: 0.8rem 1.1rem;
+      margin-bottom: 1.1rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(244, 147, 178, 0.14);
+    }
+    .notif-banner.visible { display: flex; }
+    .new-badge {
+      background: #eef4ff;
+      color: #6b7fd7;
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.74rem;
+      margin-left: 0.35rem;
+    }
+
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.55rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
     .filters { display: flex; gap: 0.55rem; flex-wrap: wrap; }
     .filter-btn, .refresh-btn {
@@ -402,6 +427,11 @@
       </div>
     </form>
 
+    <div class="notif-banner" id="notifBanner">
+      <span id="notifText">Tienes respuestas nuevas en tus confesiones.</span>
+      <button type="button" class="mini-btn pink" id="btnVerNotif">Ver mis confesiones</button>
+    </div>
+
     <div class="toolbar">
       <div class="filters" role="group" aria-label="Filtrar confesiones">
         <button type="button" class="filter-btn active" data-filter="all">Todas</button>
@@ -433,6 +463,9 @@
     const btnEnviar = document.getElementById("btnEnviar");
     const btnRefrescar = document.getElementById("btnRefrescar");
     const btnFilterMine = document.getElementById("btnFilterMine");
+    const notifBanner = document.getElementById("notifBanner");
+    const notifText = document.getElementById("notifText");
+    const btnVerNotif = document.getElementById("btnVerNotif");
     const mensajeEl = document.getElementById("mensaje");
     const charCountEl = document.getElementById("charCount");
     const activarEncuestaEl = document.getElementById("activarEncuesta");
@@ -456,6 +489,8 @@
     let archivoSeleccionado = null;
     let previewUrlActual = null;
     let imgObserver = null;
+    let respuestasNoLeidasEnSesion = 0;
+    let canalRespuestas = null;
 
     function obtenerVotanteKey() {
       const clave = "muro_votante_id";
@@ -486,6 +521,51 @@
       const total = confesionesCache.filter(esMia).length;
       btnFilterMine.textContent = total > 0 ? `Mis confesiones (${total})` : "Mis confesiones";
     }
+
+    function calcularNoLeidasMias() {
+      const vistas = leerMapaLocal("muro_respuestas_vistas");
+      let totalNuevas = 0;
+      const porConf = {};
+
+      for (const conf of confesionesCache) {
+        if (!esMia(conf)) continue;
+        const confId = String(conf.id);
+        const actual = (respuestasPorConf[confId] || []).length;
+        const vista = Number(vistas[confId] || 0);
+        if (actual > vista) {
+          const diff = actual - vista;
+          porConf[confId] = diff;
+          totalNuevas += diff;
+        }
+      }
+      return { totalNuevas, porConf };
+    }
+
+    function marcarConfesionVista(confId) {
+      const vistas = leerMapaLocal("muro_respuestas_vistas");
+      const actual = (respuestasPorConf[String(confId)] || []).length;
+      vistas[String(confId)] = actual;
+      guardarMapaLocal("muro_respuestas_vistas", vistas);
+    }
+
+    function actualizarBannerNotif() {
+      const { totalNuevas } = calcularNoLeidasMias();
+      const totalMostrar = Math.max(totalNuevas, respuestasNoLeidasEnSesion);
+      if (totalMostrar > 0) {
+        notifText.textContent = `Tienes ${totalMostrar} ${totalMostrar === 1 ? "respuesta nueva" : "respuestas nuevas"} en tus confesiones.`;
+        notifBanner.classList.add("visible");
+      } else {
+        notifBanner.classList.remove("visible");
+      }
+    }
+
+    btnVerNotif.addEventListener("click", () => {
+      filtroActual = "mine";
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "mine"));
+      respuestasNoLeidasEnSesion = 0;
+      renderizarFeed();
+      actualizarBannerNotif();
+    });
 
     mensajeEl.addEventListener("input", () => {
       charCountEl.textContent = `${mensajeEl.value.length} / 500`;
@@ -667,6 +747,9 @@
       const listaResp = respuestasPorConf[confId] || [];
       const estaAbierto = Boolean(hilosAbiertos[confId]);
       const pickerAbierto = Boolean(pickersAbiertos[confId]);
+      const vistas = leerMapaLocal("muro_respuestas_vistas");
+      const noLeidas = esMia(item) ? Math.max(0, listaResp.length - Number(vistas[confId] || 0)) : 0;
+      const badgeNueva = noLeidas > 0 ? `<span class="new-badge">+${noLeidas}</span>` : "";
 
       const clavesVisibles = Array.from(new Set([
         ...Object.keys(counts).filter(k => (Number(counts[k]) || 0) > 0),
@@ -706,7 +789,7 @@
             ${botonesHtml}
             <button type="button" class="react-btn" data-toggle-picker="${escaparHTML(confId)}" title="Añadir reacción">+</button>
           </div>
-          <button type="button" class="reply-toggle" data-toggle-reply="${escaparHTML(confId)}">Responder (${listaResp.length})</button>
+          <button type="button" class="reply-toggle" data-toggle-reply="${escaparHTML(confId)}">Responder (${listaResp.length})${badgeNueva}</button>
         </div>
         <div class="picker-wrap ${pickerAbierto ? "open" : ""}">
           <div class="picker-presets">${presetsHtml}</div>
@@ -768,6 +851,7 @@
 
     function renderizarFeed() {
       actualizarContadorMias();
+      actualizarBannerNotif();
       const votosLocales = leerMapaLocal("muro_votos_emitidos");
       const reaccionesLocales = leerMapaLocal("muro_reacciones_emitidas");
 
@@ -949,7 +1033,13 @@
       const toggleBtn = e.target.closest("[data-toggle-reply]");
       if (toggleBtn) {
         const confId = toggleBtn.dataset.toggleReply;
-        hilosAbiertos[confId] = !hilosAbiertos[confId];
+        const seraAbierto = !hilosAbiertos[confId];
+        hilosAbiertos[confId] = seraAbierto;
+        if (seraAbierto) {
+          marcarConfesionVista(confId);
+          const conf = confesionesCache.find(c => String(c.id) === String(confId));
+          if (conf && esMia(conf)) respuestasNoLeidasEnSesion = 0;
+        }
         renderizarFeed();
       }
     });
@@ -998,8 +1088,10 @@
       if (error) { console.error("Reply error:", error); setStatus("No se pudo enviar la respuesta.", true); return; }
 
       setStatus("Respuesta publicada.");
-      respuestasPorConf[confId] = [...(respuestasPorConf[confId] || []), data];
+      const actual = [...(respuestasPorConf[confId] || []), data];
+      respuestasPorConf[confId] = actual;
       hilosAbiertos[confId] = true;
+      marcarConfesionVista(confId);
       renderizarFeed();
     });
 
@@ -1020,6 +1112,31 @@
       }
     }
 
+    function suscribirRespuestasRealtime() {
+      if (canalRespuestas) return;
+      canalRespuestas = db
+        .channel("muro-respuestas-live")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "respuestas_confesion" },
+          (payload) => {
+            const rep = payload.new;
+            if (!rep) return;
+            const confId = String(rep.confesion_id);
+            const lista = respuestasPorConf[confId] || [];
+            if (!lista.some(r => String(r.id) === String(rep.id))) {
+              respuestasPorConf[confId] = [...lista, rep];
+            }
+            const conf = confesionesCache.find(c => String(c.id) === confId);
+            if (conf && esMia(conf) && !hilosAbiertos[confId]) {
+              respuestasNoLeidasEnSesion += 1;
+            }
+            renderizarFeed();
+          }
+        )
+        .subscribe();
+    }
+
     async function cargarConfesiones() {
       const { data, error } = await db
         .from("confesiones")
@@ -1035,12 +1152,14 @@
       confesionesCache = data || [];
       await cargarRespuestas(confesionesCache.map(c => c.id));
       renderizarFeed();
+      suscribirRespuestasRealtime();
     }
 
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         filtroActual = btn.dataset.filter;
         document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+        if (filtroActual === "mine") respuestasNoLeidasEnSesion = 0;
         renderizarFeed();
       });
     });
