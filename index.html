@@ -47,11 +47,7 @@
       margin-bottom: 0.35rem;
       text-shadow: 0 2px 8px rgba(214, 108, 142, 0.2);
     }
-    .hero p.sub {
-      color: #fff6f9;
-      font-size: 0.95rem;
-      font-weight: 500;
-    }
+    .hero p.sub { color: #fff6f9; font-size: 0.95rem; font-weight: 500; }
 
     form {
       background: #ffffff;
@@ -89,6 +85,41 @@
       color: #b79da6;
       margin-bottom: 0.75rem;
     }
+
+    .poll-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #df7797;
+      cursor: pointer;
+    }
+    .poll-toggle input { accent-color: #f493b2; width: 16px; height: 16px; cursor: pointer; }
+
+    .poll-builder {
+      display: none;
+      background: #fcf6f8;
+      border: 1.5px solid #f3dae3;
+      border-radius: 22px;
+      padding: 1rem;
+      margin-bottom: 0.95rem;
+    }
+    .poll-builder.visible { display: block; }
+    .poll-builder input[type="text"] { background: #ffffff; margin-bottom: 0.6rem; }
+    .poll-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .mini-btn {
+      background: #f1f6e4;
+      color: #7c9749;
+      border: 1px solid #dce9c2;
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn.pink { background: #fdeef3; color: #df7797; border-color: #f4b6ca; }
 
     .upload-row {
       display: flex;
@@ -135,19 +166,9 @@
       background: #fcf6f8;
     }
     .preview-box.visible { display: block; }
-    .preview-box img {
-      display: block;
-      width: 100%;
-      max-height: 280px;
-      object-fit: cover;
-    }
+    .preview-box img { display: block; width: 100%; max-height: 280px; object-fit: cover; }
 
-    .form-footer {
-      display: flex;
-      align-items: center;
-      gap: 0.9rem;
-      flex-wrap: wrap;
-    }
+    .form-footer { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
     button[type="submit"] {
       background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
       color: #ffffff;
@@ -160,15 +181,8 @@
       box-shadow: 0 6px 16px rgba(244, 147, 178, 0.35);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    button[type="submit"]:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 20px rgba(244, 147, 178, 0.45);
-    }
-    button[type="submit"]:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-      transform: none;
-    }
+    button[type="submit"]:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(244, 147, 178, 0.45); }
+    button[type="submit"]:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
     .status { font-size: 0.86rem; color: #9ab366; font-weight: 600; }
     .status.error { color: #d65d82; }
 
@@ -193,22 +207,14 @@
       box-shadow: 0 4px 12px rgba(234, 168, 190, 0.1);
       transition: all 0.2s ease;
     }
-    .filter-btn:hover, .refresh-btn:hover {
-      border-color: #f4b6ca;
-      color: #e37e9e;
-      transform: translateY(-1px);
-    }
+    .filter-btn:hover, .refresh-btn:hover { border-color: #f4b6ca; color: #e37e9e; transform: translateY(-1px); }
     .filter-btn.active {
       background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
       color: #ffffff;
       border-color: transparent;
       box-shadow: 0 6px 14px rgba(244, 147, 178, 0.32);
     }
-    .refresh-btn {
-      background: #f1f6e4;
-      border-color: #dce9c2;
-      color: #7c9749;
-    }
+    .refresh-btn { background: #f1f6e4; border-color: #dce9c2; color: #7c9749; }
 
     .feed { display: flex; flex-direction: column; gap: 1rem; }
     .card {
@@ -236,10 +242,7 @@
       background: #fdeef3;
       color: #df7797;
     }
-    .author.is-anon {
-      background: #f1f6e4;
-      color: #87a354;
-    }
+    .author.is-anon { background: #f1f6e4; color: #87a354; }
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg {
       line-height: 1.55;
@@ -258,6 +261,51 @@
       margin-top: 0.85rem;
       border: 1.5px solid #f7e3ea;
     }
+
+    /* Encuesta en tarjeta */
+    .poll-box {
+      margin-top: 0.95rem;
+      background: #fcf6f8;
+      border: 1.5px solid #f3dae3;
+      border-radius: 20px;
+      padding: 0.95rem 1rem;
+    }
+    .poll-q { font-size: 0.88rem; font-weight: 700; color: #c86787; margin-bottom: 0.65rem; }
+    .poll-opt {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1.5px solid #f1d6e0;
+      border-radius: 14px;
+      padding: 0.62rem 0.85rem;
+      margin-bottom: 0.45rem;
+      cursor: pointer;
+      overflow: hidden;
+      font-size: 0.88rem;
+      color: #5a4a4f;
+      font-weight: 600;
+    }
+    .poll-opt:last-of-type { margin-bottom: 0.35rem; }
+    .poll-opt:disabled { cursor: default; }
+    .poll-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: rgba(249, 178, 200, 0.28);
+      z-index: 0;
+      transition: width 0.25s ease;
+    }
+    .poll-opt.picked { border-color: #87a354; }
+    .poll-opt.picked .poll-bar { background: rgba(203, 224, 159, 0.42); }
+    .poll-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .poll-meta { font-size: 0.78rem; color: #9c828b; }
+
     .empty {
       text-align: center;
       color: #b396a0;
@@ -281,6 +329,23 @@
       <input type="text" id="nombre" placeholder="Tu nombre o apodo (opcional)" maxlength="40" />
       <textarea id="mensaje" placeholder="Escribe tu confesión aquí..." maxlength="500" required></textarea>
       <div class="meta-row"><span id="charCount">0 / 500</span></div>
+
+      <label class="poll-toggle">
+        <input type="checkbox" id="activarEncuesta" />
+        Añadir encuesta de ayuda (¿qué debería hacer?)
+      </label>
+
+      <div class="poll-builder" id="pollBuilder">
+        <input type="text" id="pollPregunta" placeholder="Pregunta (ej. ¿Qué debería hacer?)" maxlength="100" />
+        <div id="pollOpcionesWrap">
+          <input type="text" class="poll-opt-input" placeholder="Opción 1 (ej. Hablar con alguien de confianza)" maxlength="70" />
+          <input type="text" class="poll-opt-input" placeholder="Opción 2 (ej. Tomarse un respiro)" maxlength="70" />
+        </div>
+        <div class="poll-actions">
+          <button type="button" class="mini-btn" id="btnAddOpt">+ Opción</button>
+          <button type="button" class="mini-btn pink" id="btnPresetAyuda">Usar opciones de ayuda</button>
+        </div>
+      </div>
 
       <div class="upload-row">
         <label class="file-label" for="imagen">Añadir imagen (máx. 2.5 MB)</label>
@@ -329,6 +394,12 @@
     const btnRefrescar = document.getElementById("btnRefrescar");
     const mensajeEl = document.getElementById("mensaje");
     const charCountEl = document.getElementById("charCount");
+    const activarEncuestaEl = document.getElementById("activarEncuesta");
+    const pollBuilder = document.getElementById("pollBuilder");
+    const pollPreguntaEl = document.getElementById("pollPregunta");
+    const pollOpcionesWrap = document.getElementById("pollOpcionesWrap");
+    const btnAddOpt = document.getElementById("btnAddOpt");
+    const btnPresetAyuda = document.getElementById("btnPresetAyuda");
     const inputImg = document.getElementById("imagen");
     const fileNameEl = document.getElementById("fileName");
     const btnQuitarImg = document.getElementById("btnQuitarImg");
@@ -340,8 +411,55 @@
     let archivoSeleccionado = null;
     let previewUrlActual = null;
 
+    function obtenerVotanteKey() {
+      const clave = "muro_votante_id";
+      let id = localStorage.getItem(clave);
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
+        localStorage.setItem(clave, id);
+      }
+      return id;
+    }
+
+    function obtenerVotosLocales() {
+      try { return JSON.parse(localStorage.getItem("muro_votos_emitidos") || "{}"); }
+      catch { return {}; }
+    }
+
+    function guardarVotoLocal(confesionId, idx) {
+      const mapa = obtenerVotosLocales();
+      mapa[String(confesionId)] = idx;
+      localStorage.setItem("muro_votos_emitidos", JSON.stringify(mapa));
+    }
+
+    const votanteKey = obtenerVotanteKey();
+
     mensajeEl.addEventListener("input", () => {
       charCountEl.textContent = `${mensajeEl.value.length} / 500`;
+    });
+
+    activarEncuestaEl.addEventListener("change", () => {
+      pollBuilder.classList.toggle("visible", activarEncuestaEl.checked);
+    });
+
+    btnAddOpt.addEventListener("click", () => {
+      const actuales = pollOpcionesWrap.querySelectorAll(".poll-opt-input").length;
+      if (actuales >= 4) return;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "poll-opt-input";
+      input.placeholder = `Opción ${actuales + 1} (opcional)`;
+      input.maxLength = 70;
+      pollOpcionesWrap.appendChild(input);
+    });
+
+    btnPresetAyuda.addEventListener("click", () => {
+      pollPreguntaEl.value = "¿Qué debería hacer?";
+      pollOpcionesWrap.innerHTML = `
+        <input type="text" class="poll-opt-input" value="Hablar con alguien de confianza" maxlength="70" />
+        <input type="text" class="poll-opt-input" value="Tomarse un respiro y escribirlo" maxlength="70" />
+        <input type="text" class="poll-opt-input" value="Pedir ayuda profesional" maxlength="70" />
+      `;
     });
 
     function setStatus(texto, esError = false) {
@@ -364,10 +482,7 @@
 
     inputImg.addEventListener("change", () => {
       const file = inputImg.files && inputImg.files[0];
-      if (!file) {
-        limpiarImagen();
-        return;
-      }
+      if (!file) { limpiarImagen(); return; }
       if (!TIPOS_PERMITIDOS.includes(file.type)) {
         limpiarImagen();
         setStatus("Solo se admiten JPG, PNG, WEBP o GIF.", true);
@@ -378,7 +493,6 @@
         setStatus("La imagen supera los 2.5 MB.", true);
         return;
       }
-
       if (previewUrlActual) URL.revokeObjectURL(previewUrlActual);
       archivoSeleccionado = file;
       previewUrlActual = URL.createObjectURL(file);
@@ -397,7 +511,7 @@
 
     function escaparHTML(texto) {
       const div = document.createElement("div");
-      div.textContent = texto;
+      div.textContent = texto ?? "";
       return div.innerHTML;
     }
 
@@ -411,7 +525,44 @@
       });
     }
 
+    function renderEncuesta(item, votosLocales) {
+      if (!Array.isArray(item.encuesta_opciones) || item.encuesta_opciones.length < 2) return "";
+      const totalVotos = item.encuesta_opciones.reduce((acc, o) => acc + (Number(o.votos) || 0), 0);
+      const votoPrevio = votosLocales[String(item.id)];
+      const yaVoto = votoPrevio !== undefined;
+
+      const opcionesHtml = item.encuesta_opciones.map((op, idx) => {
+        const votos = Number(op.votos) || 0;
+        const pct = totalVotos > 0 ? Math.round((votos / totalVotos) * 100) : 0;
+        const esElegida = votoPrevio === idx;
+        return `
+          <button
+            type="button"
+            class="poll-opt ${esElegida ? "picked" : ""}"
+            data-vote-conf="${escaparHTML(String(item.id))}"
+            data-vote-idx="${idx}"
+            ${yaVoto ? "disabled" : ""}
+          >
+            <div class="poll-bar" style="width:${pct}%"></div>
+            <div class="poll-content">
+              <span>${escaparHTML(op.texto)}${esElegida ? " ✓" : ""}</span>
+              <span>${pct}% (${votos})</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      return `
+        <div class="poll-box">
+          <div class="poll-q">${escaparHTML(item.encuesta_pregunta || "¿Qué debería hacer?")}</div>
+          ${opcionesHtml}
+          <div class="poll-meta">${totalVotos} ${totalVotos === 1 ? "voto" : "votos"} · ${yaVoto ? "Ya votaste en este dispositivo" : "Toca una opción para votar"}</div>
+        </div>
+      `;
+    }
+
     function renderizarFeed() {
+      const votosLocales = obtenerVotosLocales();
       const filtradas = confesionesCache.filter(item => {
         if (filtroActual === "named") return tieneNombre(item);
         if (filtroActual === "anon") return !tieneNombre(item);
@@ -440,10 +591,45 @@
             </div>
             <div class="msg">${escaparHTML(item.mensaje)}</div>
             ${imgHtml}
+            ${renderEncuesta(item, votosLocales)}
           </article>
         `;
       }).join("");
     }
+
+    feed.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-vote-conf]");
+      if (!btn || btn.disabled) return;
+
+      const confesionId = btn.dataset.voteConf;
+      const opcionIdx = Number(btn.dataset.voteIdx);
+      const votosLocales = obtenerVotosLocales();
+      if (votosLocales[confesionId] !== undefined) return;
+
+      btn.disabled = true;
+      const { data, error } = await db.rpc("votar_confesion", {
+        p_confesion_id: Number.isNaN(Number(confesionId)) ? confesionId : Number(confesionId),
+        p_opcion_idx: opcionIdx,
+        p_votante_key: votanteKey
+      });
+
+      if (error) {
+        console.error("Vote error:", error);
+        if (String(error.message || "").includes("duplicate") || String(error.code || "") === "23505") {
+          guardarVotoLocal(confesionId, opcionIdx);
+          renderizarFeed();
+        } else {
+          btn.disabled = false;
+          setStatus("No se pudo registrar tu voto.", true);
+        }
+        return;
+      }
+
+      guardarVotoLocal(confesionId, opcionIdx);
+      const target = confesionesCache.find(c => String(c.id) === String(confesionId));
+      if (target && Array.isArray(data)) target.encuesta_opciones = data;
+      renderizarFeed();
+    });
 
     async function cargarConfesiones() {
       const { data, error } = await db
@@ -464,9 +650,7 @@
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         filtroActual = btn.dataset.filter;
-        document.querySelectorAll(".filter-btn").forEach(b => {
-          b.classList.toggle("active", b === btn);
-        });
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
         renderizarFeed();
       });
     });
@@ -479,33 +663,20 @@
 
     async function comprimirImagen(file) {
       if (file.type === "image/gif") return file;
-
       try {
         const bitmap = await createImageBitmap(file);
         const maxLado = 1200;
         const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
-        const ancho = Math.max(1, Math.round(bitmap.width * escala));
-        const alto = Math.max(1, Math.round(bitmap.height * escala));
-
         const canvas = document.createElement("canvas");
-        canvas.width = ancho;
-        canvas.height = alto;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(bitmap, 0, 0, ancho, alto);
+        canvas.width = Math.max(1, Math.round(bitmap.width * escala));
+        canvas.height = Math.max(1, Math.round(bitmap.height * escala));
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         bitmap.close();
-
         return await new Promise((resolve) => {
-          canvas.toBlob(
-            (blob) => {
-              if (!blob || blob.size >= file.size) {
-                resolve(file);
-                return;
-              }
-              resolve(new File([blob], "confesion.webp", { type: "image/webp" }));
-            },
-            "image/webp",
-            0.78
-          );
+          canvas.toBlob((blob) => {
+            if (!blob || blob.size >= file.size) return resolve(file);
+            resolve(new File([blob], "confesion.webp", { type: "image/webp" }));
+          }, "image/webp", 0.78);
         });
       } catch {
         return file;
@@ -514,19 +685,11 @@
 
     async function subirImagen(file) {
       const lista = await comprimirImagen(file);
-      const ext = lista.type === "image/webp"
-        ? "webp"
-        : (file.name.split(".").pop()?.toLowerCase() || "jpg");
+      const ext = lista.type === "image/webp" ? "webp" : (file.name.split(".").pop()?.toLowerCase() || "jpg");
       const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-      const { error: uploadError } = await db.storage
-        .from(BUCKET)
-        .upload(ruta, lista, { contentType: lista.type, upsert: false });
-
+      const { error: uploadError } = await db.storage.from(BUCKET).upload(ruta, lista, { contentType: lista.type, upsert: false });
       if (uploadError) throw uploadError;
-
-      const { data } = db.storage.from(BUCKET).getPublicUrl(ruta);
-      return data.publicUrl;
+      return db.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
     }
 
     form.addEventListener("submit", async (e) => {
@@ -534,6 +697,21 @@
       const nombre = document.getElementById("nombre").value.trim();
       const mensaje = mensajeEl.value.trim();
       if (!mensaje) return;
+
+      let encuestaPregunta = null;
+      let encuestaOpciones = null;
+
+      if (activarEncuestaEl.checked) {
+        const textos = Array.from(pollOpcionesWrap.querySelectorAll(".poll-opt-input"))
+          .map(i => i.value.trim())
+          .filter(Boolean);
+        if (textos.length < 2) {
+          setStatus("Escribe al menos 2 opciones para la encuesta.", true);
+          return;
+        }
+        encuestaPregunta = pollPreguntaEl.value.trim() || "¿Qué debería hacer?";
+        encuestaOpciones = textos.map(texto => ({ texto, votos: 0 }));
+      }
 
       btnEnviar.disabled = true;
       setStatus(archivoSeleccionado ? "Optimizando y subiendo imagen..." : "Publicando...");
@@ -553,7 +731,13 @@
       setStatus("Publicando...");
       const { error } = await db
         .from("confesiones")
-        .insert([{ nombre: nombre || null, mensaje, imagen_url: imagenUrl }]);
+        .insert([{
+          nombre: nombre || null,
+          mensaje,
+          imagen_url: imagenUrl,
+          encuesta_pregunta: encuestaPregunta,
+          encuesta_opciones: encuestaOpciones
+        }]);
 
       btnEnviar.disabled = false;
 
@@ -565,6 +749,7 @@
 
       form.reset();
       charCountEl.textContent = "0 / 500";
+      pollBuilder.classList.remove("visible");
       limpiarImagen();
       setStatus("¡Confesión publicada!");
       cargarConfesiones();
