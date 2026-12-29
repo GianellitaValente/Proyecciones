@@ -202,7 +202,27 @@
       .filters { gap: 0.36rem; flex: 1 1 auto; }
       .filter-btn { padding: 0.38rem 0.72rem; font-size: 0.79rem; }
       .sub-btn { padding: 0.28rem 0.68rem; font-size: 0.76rem; }
-      .sort-btn, .pop-toggle { padding: 0.26rem 0.65rem; font-size: 0.75rem; }
+      .sort-bar {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.28rem;
+      }
+      .sort-group {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.25rem;
+        min-width: 0;
+      }
+      .sort-label { display: none; }
+      .sort-btn, .pop-toggle {
+        padding: 0.26rem 0.56rem;
+        font-size: 0.72rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
     }
     .filter-btn:hover { border-color: #f4b6ca; color: #e37e9e; transform: translateY(-1px); }
     .filter-btn.active {
