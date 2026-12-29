@@ -143,6 +143,19 @@
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg { line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; color: #5a4a4f; padding: 0.15rem 0.2rem; }
     .card-img { display: block; width: 100%; max-height: 380px; object-fit: cover; border-radius: 20px; margin-top: 0.85rem; border: 1.5px solid #f7e3ea; }
+    .img-placeholder {
+      margin-top: 0.85rem;
+      min-height: 150px;
+      border-radius: 20px;
+      border: 1.5px dashed #f3dae3;
+      background: #fcf6f8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #b58d9b;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
     .card-video, .video-frame {
       width: 100%;
       border-radius: 20px;
@@ -442,6 +455,7 @@
     let filtroActual = "all";
     let archivoSeleccionado = null;
     let previewUrlActual = null;
+    let imgObserver = null;
 
     function obtenerVotanteKey() {
       const clave = "muro_votante_id";
@@ -672,7 +686,7 @@
 
       const itemsRespHtml = listaResp.map(rep => {
         const repImg = esUrlSegura(rep.imagen_url)
-          ? `<img class="reply-img" src="${escaparHTML(rep.imagen_url)}" alt="Foto de respuesta" loading="lazy" />`
+          ? `<div class="img-placeholder" style="min-height:110px;" data-lazy-img="${escaparHTML(rep.imagen_url)}" data-lazy-alt="Foto de respuesta">Foto...</div>`
           : "";
         return `
           <div class="reply-item">
@@ -719,6 +733,39 @@
       `;
     }
 
+    function activarImagenesVisibles() {
+      if (imgObserver) imgObserver.disconnect();
+      const nodos = feed.querySelectorAll("[data-lazy-img]");
+      if (!nodos.length) return;
+
+      const montar = (el) => {
+        const src = el.dataset.lazyImg;
+        const alt = el.dataset.lazyAlt || "Imagen";
+        const esResp = el.style.minHeight === "110px";
+        const img = document.createElement("img");
+        img.className = esResp ? "reply-img" : "card-img";
+        img.src = src;
+        img.alt = alt;
+        img.loading = "lazy";
+        el.replaceWith(img);
+      };
+
+      if (!("IntersectionObserver" in window)) {
+        nodos.forEach(montar);
+        return;
+      }
+
+      imgObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          montar(entry.target);
+          imgObserver.unobserve(entry.target);
+        }
+      }, { rootMargin: "220px 0px" });
+
+      nodos.forEach(n => imgObserver.observe(n));
+    }
+
     function renderizarFeed() {
       actualizarContadorMias();
       const votosLocales = leerMapaLocal("muro_votos_emitidos");
@@ -745,7 +792,7 @@
         const conNombre = tieneNombre(item.nombre);
         const soyAutor = esMia(item);
         const imgHtml = esUrlSegura(item.imagen_url)
-          ? `<img class="card-img" src="${escaparHTML(item.imagen_url)}" alt="Imagen adjunta" loading="lazy" />`
+          ? `<div class="img-placeholder" data-lazy-img="${escaparHTML(item.imagen_url)}" data-lazy-alt="Imagen adjunta">Cargando foto al bajar...</div>`
           : "";
         return `
           <article class="card">
@@ -766,6 +813,8 @@
           </article>
         `;
       }).join("");
+
+      activarImagenesVisibles();
     }
 
     async function enviarReaccion(confId, emojiKey, triggerBtn) {
