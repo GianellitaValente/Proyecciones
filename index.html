@@ -85,10 +85,12 @@
         .select("*")
         .order("creado_en", { ascending: false });
 
-      if (error) {
-        feed.innerHTML = `<div class="empty">Error al cargar las confesiones.</div>`;
-        return;
-      }
+if (error) {
+  console.error("Supabase error:", error);
+  feed.innerHTML = `<div class="empty">Error: ${escaparHTML(error.message || error.code || "desconocido")}</div>`;
+  return;
+}
+
 
       if (!data || data.length === 0) {
         feed.innerHTML = `<div class="empty">Aún no hay confesiones. ¡Sé el primero en escribir!</div>`;
