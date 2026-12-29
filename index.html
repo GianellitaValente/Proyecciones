@@ -649,6 +649,152 @@
       padding: 2.2rem 1rem;
       font-size: 0.95rem;
     }
+
+    .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.85rem; }
+    .tag-row-label { font-size: 0.8rem; font-weight: 700; color: #9c828b; margin-right: 0.2rem; }
+    .tag-chip {
+      background: #fcf6f8;
+      color: #8f747d;
+      border: 1.5px solid #f3dae3;
+      border-radius: 999px;
+      padding: 0.28rem 0.78rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tag-chip.active {
+      background: #fdeef3;
+      border-color: #f493b2;
+      color: #d46588;
+    }
+    .post-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #f5f0ff;
+      border: 1px solid #e3d5ff;
+      color: #7c5cbf;
+    }
+    .near-close-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #fff7e6;
+      border: 1px solid #ffd591;
+      color: #b76e00;
+    }
+    .draft-hint { font-size: 0.76rem; color: #87a354; font-weight: 600; margin-right: auto; }
+    .search-row {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
+      border-top: 1px dashed #f3dae3;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 160px;
+      margin-bottom: 0 !important;
+      padding: 0.42rem 0.85rem !important;
+      font-size: 0.82rem !important;
+      border-radius: 999px !important;
+      background: #fcf6f8 !important;
+    }
+    .reading-toggle {
+      background: #fcf6f8;
+      color: #8f747d;
+      border: 1.5px solid #f3dae3;
+      border-radius: 999px;
+      padding: 0.38rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .reading-toggle.active {
+      background: #eef4ff;
+      border-color: #9db4f5;
+      color: #4f67c4;
+    }
+    .tag-filter-row {
+      display: flex;
+      gap: 0.32rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+    .card.highlight-post {
+      border-color: #f493b2;
+      box-shadow: 0 0 0 4px rgba(244, 147, 178, 0.25), 0 10px 24px rgba(234, 168, 190, 0.22);
+    }
+    .icon-action-btn {
+      background: #fcf6f8;
+      border: 1.5px solid #f2d9e2;
+      color: #8f747d;
+      border-radius: 999px;
+      padding: 0.22rem 0.62rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .icon-action-btn:hover { border-color: #f4b6ca; color: #d46588; }
+    .icon-action-btn.reported { background: #fff3f7; border-color: #f4b6ca; color: #c85c80; cursor: default; }
+    .reply-quote {
+      font-size: 0.75rem;
+      color: #8f747d;
+      background: #fcf6f8;
+      border-left: 3px solid #f4b6ca;
+      padding: 0.25rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.35rem;
+    }
+    .reply-preview-img {
+      display: block;
+      max-height: 120px;
+      border-radius: 12px;
+      margin: 0.45rem 0;
+      border: 1.5px solid #f3dae3;
+    }
+    .media-collapsed {
+      margin-top: 0.75rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 14px;
+      background: #fcf6f8;
+      border: 1px dashed #e9ccd7;
+      font-size: 0.78rem;
+      color: #9c828b;
+      font-weight: 600;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(90, 74, 79, 0.38);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #ffffff;
+      border: 1.5px solid #f7e3ea;
+      border-radius: 26px;
+      padding: 1.25rem 1.35rem;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 14px 36px rgba(90, 74, 79, 0.22);
+    }
+    .modal-card h3 { font-size: 1.05rem; color: #c86787; margin-bottom: 0.35rem; }
+    .modal-card p { font-size: 0.82rem; color: #8f747d; margin-bottom: 0.75rem; line-height: 1.4; }
+    .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem; }
+
   </style>
 </head>
 <body>
@@ -662,7 +808,18 @@
     <form id="confesionForm">
       <input type="text" id="nombre" placeholder="Tu nombre o apodo (opcional)" maxlength="40" />
       <textarea id="mensaje" placeholder="Escribe tu confesión aquí..." maxlength="500" required></textarea>
-      <div class="meta-row"><span id="charCount">0 / 500</span></div>
+      <div class="meta-row" style="justify-content:space-between;align-items:center;">
+        <span class="draft-hint" id="draftHint"></span>
+        <span id="charCount">0 / 500</span>
+      </div>
+      <div class="tag-row" id="tagSelector" role="group" aria-label="Etiqueta de la confesión">
+        <span class="tag-row-label">Etiqueta:</span>
+        <button type="button" class="tag-chip active" data-tag="">Ninguna</button>
+        <button type="button" class="tag-chip" data-tag="Desahogo">Desahogo</button>
+        <button type="button" class="tag-chip" data-tag="Consejo">Consejo</button>
+        <button type="button" class="tag-chip" data-tag="Random">Random</button>
+        <button type="button" class="tag-chip" data-tag="Amor">Amor</button>
+      </div>
 
       <label class="poll-toggle">
         <input type="checkbox" id="activarEncuesta" />
@@ -737,6 +894,17 @@
         </div>
         <button type="button" class="pop-toggle" id="btnPopToggle" aria-pressed="false">★ Más populares</button>
       </div>
+      <div class="search-row">
+        <input type="text" class="search-input" id="searchInput" placeholder="Buscar en confesiones o respuestas..." maxlength="80" />
+        <button type="button" class="reading-toggle" id="btnReadingMode" aria-pressed="false" title="Ocultar fotos y videos">Modo lectura</button>
+      </div>
+      <div class="tag-filter-row" id="tagFilterRow" aria-label="Filtrar por etiqueta">
+        <button type="button" class="tag-chip active" data-filter-tag="">Todas</button>
+        <button type="button" class="tag-chip" data-filter-tag="Desahogo">Desahogo</button>
+        <button type="button" class="tag-chip" data-filter-tag="Consejo">Consejo</button>
+        <button type="button" class="tag-chip" data-filter-tag="Random">Random</button>
+        <button type="button" class="tag-chip" data-filter-tag="Amor">Amor</button>
+      </div>
     </section>
 
     <div class="feed" id="feed">
@@ -750,6 +918,24 @@
       <polyline points="21 3 21 9 15 9" />
     </svg>
   </button>
+
+  <div class="modal-backdrop" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="modal-card">
+      <h3 id="reportModalTitle">Reportar publicación</h3>
+      <p>El reporte se envía de forma privada para revisión y registra la autoría del mensaje. La publicación <strong>no se oculta automáticamente</strong> para evitar reportes en broma.</p>
+      <select id="reportMotivo" aria-label="Motivo del reporte">
+        <option value="Spam o flood">Spam o flood</option>
+        <option value="Texto que lagea / caracteres raros">Texto que lagea / caracteres raros</option>
+        <option value="Acoso u ofensivo">Acoso u ofensivo</option>
+        <option value="Contenido inapropiado">Contenido inapropiado</option>
+        <option value="Otro">Otro</option>
+      </select>
+      <div class="modal-actions">
+        <button type="button" class="mini-btn" id="btnCancelReport">Cancelar</button>
+        <button type="button" class="reply-send" id="btnSendReport">Enviar reporte</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -811,6 +997,169 @@
     let imgObserver = null;
     let respuestasNoLeidasEnSesion = 0;
     let canalRespuestas = null;
+    let etiquetaSeleccionada = "";
+    let filtroEtiqueta = "";
+    let busquedaTexto = "";
+    let modoLectura = localStorage.getItem("muro_modo_lectura") === "1";
+    let reportTargetConfId = null;
+    let hilosExpandidos = {};
+    let postDestacadoId = new URLSearchParams(window.location.search).get("post");
+
+    const draftHintEl = document.getElementById("draftHint");
+    const nombreEl = document.getElementById("nombre");
+    const videoUrlEl = document.getElementById("videoUrl");
+    const searchInputEl = document.getElementById("searchInput");
+    const btnReadingMode = document.getElementById("btnReadingMode");
+    const reportModal = document.getElementById("reportModal");
+    const reportMotivoEl = document.getElementById("reportMotivo");
+    const btnCancelReport = document.getElementById("btnCancelReport");
+    const btnSendReport = document.getElementById("btnSendReport");
+
+    // Protección anti-lag / anti-Zalgo / caracteres invisibles
+    function limpiarTextoSeguro(texto, maxLen = 500) {
+      if (typeof texto !== "string") return "";
+      let t = texto
+        // Eliminar caracteres de control salvo salto de línea y tabulador
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "")
+        // Eliminar caracteres invisibles / direccionales usados para romper layouts o hilos
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u061C\u180E]/g, "");
+      // Anti-Zalgo: máximo 2 marcas combinables seguidas por carácter
+      try {
+        t = t.replace(/(\p{M}){3,}/gu, (m) => m.slice(0, 2));
+      } catch {
+        // Fallback si el navegador no soporta \p{M}
+      }
+      // Limitar saltos de línea consecutivos a máximo 3
+      t = t.replace(/\n{4,}/g, "\n\n\n");
+      return t.slice(0, maxLen).trim();
+    }
+
+    function guardarBorrador() {
+      const data = {
+        nombre: nombreEl.value,
+        mensaje: mensajeEl.value,
+        videoUrl: videoUrlEl.value,
+        etiqueta: etiquetaSeleccionada
+      };
+      if (data.nombre || data.mensaje || data.videoUrl) {
+        localStorage.setItem("muro_borrador", JSON.stringify(data));
+        draftHintEl.textContent = "Borrador guardado";
+      } else {
+        localStorage.removeItem("muro_borrador");
+        draftHintEl.textContent = "";
+      }
+    }
+
+    function restaurarBorrador() {
+      try {
+        const raw = localStorage.getItem("muro_borrador");
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.nombre) nombreEl.value = d.nombre;
+        if (d.mensaje) {
+          mensajeEl.value = d.mensaje;
+          charCountEl.textContent = `${mensajeEl.value.length} / 500`;
+        }
+        if (d.videoUrl) videoUrlEl.value = d.videoUrl;
+        if (d.etiqueta) {
+          etiquetaSeleccionada = d.etiqueta;
+          document.querySelectorAll("#tagSelector .tag-chip").forEach(b => {
+            b.classList.toggle("active", b.dataset.tag === etiquetaSeleccionada);
+          });
+        }
+        if (d.mensaje) draftHintEl.textContent = "Borrador restaurado";
+      } catch {}
+    }
+
+    function limpiarBorrador() {
+      localStorage.removeItem("muro_borrador");
+      draftHintEl.textContent = "";
+      etiquetaSeleccionada = "";
+      document.querySelectorAll("#tagSelector .tag-chip").forEach(b => {
+        b.classList.toggle("active", b.dataset.tag === "");
+      });
+    }
+
+    restaurarBorrador();
+    nombreEl.addEventListener("input", guardarBorrador);
+    mensajeEl.addEventListener("input", guardarBorrador);
+    videoUrlEl.addEventListener("input", guardarBorrador);
+
+    document.querySelectorAll("#tagSelector .tag-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        etiquetaSeleccionada = btn.dataset.tag;
+        document.querySelectorAll("#tagSelector .tag-chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        guardarBorrador();
+      });
+    });
+
+    document.querySelectorAll("#tagFilterRow .tag-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        filtroEtiqueta = btn.dataset.filterTag;
+        document.querySelectorAll("#tagFilterRow .tag-chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderizarFeed();
+      });
+    });
+
+    searchInputEl.addEventListener("input", () => {
+      busquedaTexto = searchInputEl.value.trim().toLowerCase();
+      renderizarFeed();
+    });
+
+    function actualizarBotonLectura() {
+      btnReadingMode.classList.toggle("active", modoLectura);
+      btnReadingMode.setAttribute("aria-pressed", String(modoLectura));
+      btnReadingMode.textContent = modoLectura ? "Modo lectura: ON" : "Modo lectura";
+    }
+    actualizarBotonLectura();
+
+    btnReadingMode.addEventListener("click", () => {
+      modoLectura = !modoLectura;
+      localStorage.setItem("muro_modo_lectura", modoLectura ? "1" : "0");
+      actualizarBotonLectura();
+      renderizarFeed();
+    });
+
+    btnCancelReport.addEventListener("click", () => {
+      reportTargetConfId = null;
+      reportModal.classList.remove("open");
+    });
+
+    reportModal.addEventListener("click", (e) => {
+      if (e.target === reportModal) {
+        reportTargetConfId = null;
+        reportModal.classList.remove("open");
+      }
+    });
+
+    btnSendReport.addEventListener("click", async () => {
+      if (!reportTargetConfId) return;
+      const conf = confesionesCache.find(c => String(c.id) === String(reportTargetConfId));
+      if (!conf) return;
+      btnSendReport.disabled = true;
+      const { error } = await db.from("reportes_confesion").insert([{
+        confesion_id: Number.isNaN(Number(reportTargetConfId)) ? reportTargetConfId : Number(reportTargetConfId),
+        autor_key: conf.autor_key || null,
+        reportado_por_key: votanteKey,
+        motivo: reportMotivoEl.value || "Otro"
+      }]);
+      btnSendReport.disabled = false;
+
+      if (error && !String(error.message || "").includes("duplicate") && String(error.code || "") !== "23505") {
+        console.error("Report error:", error);
+        setStatus("No se pudo enviar el reporte.", true);
+      } else {
+        const repLocales = leerMapaLocal("muro_reportados");
+        repLocales[String(reportTargetConfId)] = true;
+        guardarMapaLocal("muro_reportados", repLocales);
+        setStatus("Reporte enviado para revisión (el post no se oculta automáticamente).");
+      }
+      reportTargetConfId = null;
+      reportModal.classList.remove("open");
+      renderizarFeed();
+    });
 
     function obtenerVotanteKey() {
       const clave = "muro_votante_id";
@@ -1149,7 +1498,18 @@
         <div class="poll-box">
           <div class="poll-q">
             <span>${escaparHTML(item.encuesta_pregunta || "¿Qué debería hacer?")}</span>
-            ${estado.cerrada ? `<span class="closed-tag">Finalizada</span>` : ""}
+            <div style="display:flex;gap:0.35rem;align-items:center;flex-wrap:wrap;">
+              ${(() => {
+                if (estado.cerrada || item.encuesta_cerrar_ventaja === false) return "";
+                const c = item.encuesta_opciones.map(o => Number(o.votos) || 0).sort((a, b) => b - a);
+                const diff = (c[0] || 0) - (c[1] || 0);
+                const faltan = 5 - diff;
+                return (faltan === 1 || faltan === 2)
+                  ? `<span class="near-close-badge">A ${faltan} ${faltan === 1 ? "voto" : "votos"} de cerrar</span>`
+                  : "";
+              })()}
+              ${estado.cerrada ? `<span class="closed-tag">Finalizada</span>` : ""}
+            </div>
           </div>
           ${opcionesHtml}
           <div class="poll-meta">${totalVotos} ${totalVotos === 1 ? "voto" : "votos"} · ${escaparHTML(pieEstado)}</div>
@@ -1188,28 +1548,43 @@
       const padreId = respondiendoA[confId] || null;
       const respPadre = padreId ? listaResp.find(r => String(r.id) === String(padreId)) : null;
 
-      const renderHilo = (parentId = null, nivel = 0) => {
+      let renderCount = 0;
+      const maxVisible = hilosExpandidos[confId] ? 150 : 25;
+      const renderHilo = (parentId = null, nivel = 0, parentObj = null) => {
+        if (nivel > 6 || renderCount >= maxVisible) return "";
         const hijos = listaResp.filter(r => (r.parent_id ?? null) === parentId);
         return hijos.map(rep => {
+          if (renderCount >= maxVisible) return "";
+          renderCount++;
           const repImg = esUrlSegura(rep.imagen_url)
-            ? `<div class="img-placeholder" style="min-height:110px;" data-lazy-img="${escaparHTML(rep.imagen_url)}" data-lazy-alt="Foto de respuesta">Foto...</div>`
+            ? (modoLectura
+                ? `<div class="media-collapsed">📷 Foto oculta (modo lectura)</div>`
+                : `<div class="img-placeholder" style="min-height:110px;" data-lazy-img="${escaparHTML(rep.imagen_url)}" data-lazy-alt="Foto de respuesta">Foto...</div>`)
+            : "";
+          const quoteHtml = parentObj
+            ? `<div class="reply-quote">En respuesta a <strong>${tieneNombre(parentObj.nombre) ? escaparHTML(parentObj.nombre.trim()) : "Anónimo"}</strong>: “${escaparHTML(limpiarTextoSeguro(parentObj.mensaje, 65))}${parentObj.mensaje.length > 65 ? "…" : ""}”</div>`
             : "";
           return `
             <div class="reply-item" style="margin-left:${Math.min(nivel, 3) * 14}px;">
+              ${quoteHtml}
               <div class="reply-meta">
                 <span>${tieneNombre(rep.nombre) ? escaparHTML(rep.nombre.trim()) : "Anónimo"}</span>
                 <span>${formatearFecha(rep.creado_en)}</span>
               </div>
-              <div class="reply-text">${escaparHTML(rep.mensaje)}</div>
+              <div class="reply-text">${escaparHTML(limpiarTextoSeguro(rep.mensaje, 350))}</div>
               ${repImg}
               <button type="button" class="mini-btn" style="margin-top:0.4rem;" data-reply-to-conf="${escaparHTML(confId)}" data-reply-to-id="${escaparHTML(String(rep.id))}">Responder</button>
             </div>
-            ${renderHilo(rep.id, nivel + 1)}
+            ${renderHilo(rep.id, nivel + 1, rep)}
           `;
         }).join("");
       };
 
-      const hiloHtml = renderHilo(null, 0) || `<div class="poll-meta">Aún no hay respuestas.</div>`;
+      const hiloBody = renderHilo(null, 0, null);
+      const masBtn = (listaResp.length > renderCount && !hilosExpandidos[confId])
+        ? `<button type="button" class="mini-btn pink" style="margin-top:0.45rem;" data-expand-hilo="${escaparHTML(confId)}">Ver más respuestas (${listaResp.length - renderCount})</button>`
+        : "";
+      const hiloHtml = (hiloBody + masBtn) || `<div class="poll-meta">Aún no hay respuestas.</div>`;
 
       const composerHtml = !composerAbierto
         ? `<button type="button" class="reply-composer-trigger" data-open-reply-form="${escaparHTML(confId)}">✍️ Escribe una respuesta o consejo...</button>`
@@ -1230,6 +1605,7 @@
               </label>
               <span class="reply-file-name" data-reply-file-name>Sin foto</span>
             </div>
+            <img class="reply-preview-img" data-reply-preview alt="Vista previa" style="display:none;" />
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
               <button type="submit" class="reply-send">Enviar respuesta</button>
               <button type="button" class="mini-btn" data-close-reply-form="${escaparHTML(confId)}">Minimizar</button>
@@ -1243,7 +1619,11 @@
             ${botonesHtml}
             <button type="button" class="react-btn" data-toggle-picker="${escaparHTML(confId)}" title="Añadir reacción">+</button>
           </div>
-          <button type="button" class="reply-toggle" data-toggle-reply="${escaparHTML(confId)}">Responder (${listaResp.length})${badgeNueva}</button>
+          <div style="display:flex;gap:0.35rem;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="icon-action-btn" data-share-conf="${escaparHTML(confId)}" title="Copiar enlace directo">Compartir</button>
+            <button type="button" class="icon-action-btn ${leerMapaLocal("muro_reportados")[confId] ? "reported" : ""}" data-report-conf="${escaparHTML(confId)}" ${leerMapaLocal("muro_reportados")[confId] ? "disabled" : ""} title="Reportar para revisión">${leerMapaLocal("muro_reportados")[confId] ? "Reportado" : "Reportar"}</button>
+            <button type="button" class="reply-toggle" data-toggle-reply="${escaparHTML(confId)}">Responder (${listaResp.length})${badgeNueva}</button>
+          </div>
         </div>
         <div class="picker-wrap ${pickerAbierto ? "open" : ""}">
           <div class="picker-presets">${presetsHtml}</div>
@@ -1335,6 +1715,14 @@
           if (subFiltroMuro === "anon") return !tieneNombre(item.nombre);
           return true;
         })
+        .filter(item => !filtroEtiqueta || (item.etiqueta || "") === filtroEtiqueta)
+        .filter(item => {
+          if (!busquedaTexto) return true;
+          const enConf = (item.mensaje || "").toLowerCase().includes(busquedaTexto) || (item.nombre || "").toLowerCase().includes(busquedaTexto);
+          if (enConf) return true;
+          const reps = respuestasPorConf[String(item.id)] || [];
+          return reps.some(r => (r.mensaje || "").toLowerCase().includes(busquedaTexto));
+        })
         .filter(item => !soloPopulares || puntuacionPopularidad(item) > 0)
         .sort((a, b) => {
           if (soloPopulares) {
@@ -1373,24 +1761,34 @@
         const popBadgeHtml = soloPopulares
           ? `<span class="pop-badge" title="${rxTotal} reacciones · ${repTotal} respuestas">★ ${popTotal} (${rxTotal}·${repTotal})</span>`
           : "";
+        const tagHtml = item.etiqueta ? `<span class="post-tag">${escaparHTML(item.etiqueta)}</span>` : "";
+        const esDestacado = postDestacadoId && String(item.id) === String(postDestacadoId);
         const imgHtml = esUrlSegura(item.imagen_url)
-          ? `<div class="img-placeholder" data-lazy-img="${escaparHTML(item.imagen_url)}" data-lazy-alt="Imagen adjunta">Cargando foto al bajar...</div>`
+          ? (modoLectura
+              ? `<div class="media-collapsed">📷 Imagen oculta (modo lectura)</div>`
+              : `<div class="img-placeholder" data-lazy-img="${escaparHTML(item.imagen_url)}" data-lazy-alt="Imagen adjunta">Cargando foto al bajar...</div>`)
+          : "";
+        const videoHtml = item.video_url
+          ? (modoLectura
+              ? `<div class="media-collapsed">🎬 Video oculto (modo lectura)</div>`
+              : renderVideo(item.video_url, item.id))
           : "";
         return `
-          <article class="card">
+          <article class="card ${esDestacado ? "highlight-post" : ""}" id="post-${escaparHTML(String(item.id))}">
             <div class="card-header">
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
                 ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
+                ${tagHtml}
                 ${popBadgeHtml}
               </div>
               <div class="card-header-right">
                 <span class="date">${formatearFecha(item.creado_en)}</span>
               </div>
             </div>
-            <div class="msg">${escaparHTML(item.mensaje)}</div>
+            <div class="msg">${escaparHTML(limpiarTextoSeguro(item.mensaje, 500))}</div>
             ${imgHtml}
-            ${renderVideo(item.video_url, item.id)}
+            ${videoHtml}
             ${renderEncuesta(item, votosLocales)}
             ${renderReaccionesYRespuestas(item, reaccionesLocales)}
           </article>
@@ -1498,10 +1896,13 @@
 
       const input = e.target.closest(".reply-form input[type='file']");
       if (!input) return;
-      const labelSpan = input.closest(".reply-form")?.querySelector("[data-reply-file-name]");
+      const formWrap = input.closest(".reply-form");
+      const labelSpan = formWrap?.querySelector("[data-reply-file-name]");
+      const prevImg = formWrap?.querySelector("[data-reply-preview]");
       const file = input.files && input.files[0];
       if (!file) {
         if (labelSpan) labelSpan.textContent = "Sin foto";
+        if (prevImg) { prevImg.style.display = "none"; prevImg.removeAttribute("src"); }
         return;
       }
       const err = validarArchivoImagen(file, false);
@@ -1509,13 +1910,45 @@
         input.value = "";
         setStatus(err, true);
         if (labelSpan) labelSpan.textContent = "Sin foto";
+        if (prevImg) { prevImg.style.display = "none"; prevImg.removeAttribute("src"); }
         return;
       }
       setStatus("");
       if (labelSpan) labelSpan.textContent = file.name;
+      if (prevImg) {
+        prevImg.src = URL.createObjectURL(file);
+        prevImg.style.display = "block";
+      }
     });
 
     feed.addEventListener("click", async (e) => {
+      const expandBtn = e.target.closest("[data-expand-hilo]");
+      if (expandBtn) {
+        hilosExpandidos[expandBtn.dataset.expandHilo] = true;
+        renderizarFeed();
+        return;
+      }
+
+      const shareBtn = e.target.closest("[data-share-conf]");
+      if (shareBtn) {
+        const cid = shareBtn.dataset.shareConf;
+        const url = `${window.location.origin}${window.location.pathname}?post=${encodeURIComponent(cid)}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          setStatus("Enlace copiado al portapapeles.");
+        } catch {
+          setStatus(`Enlace: ${url}`);
+        }
+        return;
+      }
+
+      const reportBtn = e.target.closest("[data-report-conf]");
+      if (reportBtn && !reportBtn.disabled) {
+        reportTargetConfId = reportBtn.dataset.reportConf;
+        reportModal.classList.add("open");
+        return;
+      }
+
       const closeBtn = e.target.closest("[data-close-video]");
       if (closeBtn) {
         delete videosActivos[closeBtn.dataset.closeVideo];
@@ -1659,9 +2092,12 @@
       e.preventDefault();
 
       const confId = rForm.dataset.replyForm;
-      const nombre = rForm.elements.nombre.value.trim();
-      const mensaje = rForm.elements.mensaje.value.trim();
-      if (!mensaje) return;
+      const nombre = limpiarTextoSeguro(rForm.elements.nombre.value, 35);
+      const mensaje = limpiarTextoSeguro(rForm.elements.mensaje.value, 350);
+      if (!mensaje) {
+        setStatus("La respuesta no contiene texto válido.", true);
+        return;
+      }
 
       const fileInput = rForm.elements.imagen;
       const archivoResp = fileInput && fileInput.files ? fileInput.files[0] : null;
@@ -1765,6 +2201,10 @@
       confesionesCache = data || [];
       await cargarRespuestas(confesionesCache.map(c => c.id));
       renderizarFeed();
+      if (postDestacadoId) {
+        const el = document.getElementById(`post-${postDestacadoId}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
       suscribirRespuestasRealtime();
     }
 
@@ -1975,9 +2415,12 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const nombre = document.getElementById("nombre").value.trim();
-      const mensaje = mensajeEl.value.trim();
-      if (!mensaje) return;
+      const nombre = limpiarTextoSeguro(document.getElementById("nombre").value, 40);
+      const mensaje = limpiarTextoSeguro(mensajeEl.value, 500);
+      if (!mensaje) {
+        setStatus("El mensaje no contiene texto válido.", true);
+        return;
+      }
 
       const videoRaw = document.getElementById("videoUrl").value.trim();
       let videoUrl = null;
@@ -2023,6 +2466,7 @@
         .insert([{
           nombre: nombre || null,
           mensaje,
+          etiqueta: etiquetaSeleccionada || null,
           imagen_url: imagenUrl,
           video_url: videoUrl,
           autor_key: votanteKey,
@@ -2036,6 +2480,7 @@
       if (error) { console.error("Insert error:", error); setStatus("No se pudo publicar.", true); return; }
 
       form.reset();
+      limpiarBorrador();
       pollVentaja5El.checked = true;
       charCountEl.textContent = "0 / 500";
       pollBuilder.classList.remove("visible");
