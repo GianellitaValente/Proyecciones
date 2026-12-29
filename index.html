@@ -26,6 +26,16 @@
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .status { font-size: 0.85rem; margin-top: 0.6rem; color: #94a3b8; }
 
+    .filters { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .filter-btn {
+      background: #181b25; color: #94a3b8; border: 1px solid #2e3447;
+      border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.85rem; cursor: pointer;
+    }
+    .filter-btn:hover { background: #222634; color: #e6e8f0; }
+    .filter-btn.active {
+      background: #7c3aed; color: #fff; border-color: #7c3aed;
+    }
+
     .feed { display: flex; flex-direction: column; gap: 1rem; }
     .card {
       background: #181b25; border: 1px solid #262b3b; border-radius: 14px;
@@ -50,6 +60,12 @@
       <div class="status" id="status"></div>
     </form>
 
+    <div class="filters" role="group" aria-label="Filtrar confesiones">
+      <button type="button" class="filter-btn active" data-filter="all">Todas</button>
+      <button type="button" class="filter-btn" data-filter="named">Con nombre</button>
+      <button type="button" class="filter-btn" data-filter="anon">Anónimas</button>
+    </div>
+
     <div class="feed" id="feed">
       <div class="empty">Cargando confesiones...</div>
     </div>
@@ -67,6 +83,13 @@
     const statusEl = document.getElementById("status");
     const btnEnviar = document.getElementById("btnEnviar");
 
+    let confesionesCache = [];
+    let filtroActual = "all";
+
+    function tieneNombre(item) {
+      return Boolean(item.nombre && item.nombre.trim().length > 0);
+    }
+
     function escaparHTML(texto) {
       const div = document.createElement("div");
       div.textContent = texto;
@@ -79,34 +102,58 @@
       });
     }
 
-    async function cargarConfesiones() {
-      const { data, error } = await db
-        .from("confesiones")
-        .select("*")
-        .order("creado_en", { ascending: false });
+    function renderizarFeed() {
+      const filtradas = confesionesCache.filter(item => {
+        if (filtroActual === "named") return tieneNombre(item);
+        if (filtroActual === "anon") return !tieneNombre(item);
+        return true;
+      });
 
-if (error) {
-  console.error("Supabase error:", error);
-  feed.innerHTML = `<div class="empty">Error: ${escaparHTML(error.message || error.code || "desconocido")}</div>`;
-  return;
-}
-
-
-      if (!data || data.length === 0) {
-        feed.innerHTML = `<div class="empty">Aún no hay confesiones. ¡Sé el primero en escribir!</div>`;
+      if (filtradas.length === 0) {
+        const msg =
+          filtroActual === "named" ? "No hay confesiones con nombre todavía." :
+          filtroActual === "anon" ? "No hay confesiones anónimas todavía." :
+          "Aún no hay confesiones. ¡Sé el primero en escribir!";
+        feed.innerHTML = `<div class="empty">${msg}</div>`;
         return;
       }
 
-      feed.innerHTML = data.map(item => `
+      feed.innerHTML = filtradas.map(item => `
         <article class="card">
           <div class="card-header">
-            <span class="author">${item.nombre ? escaparHTML(item.nombre) : "Anónimo"}</span>
+            <span class="author">${tieneNombre(item) ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
             <span class="date">${formatearFecha(item.creado_en)}</span>
           </div>
           <div class="msg">${escaparHTML(item.mensaje)}</div>
         </article>
       `).join("");
     }
+
+    async function cargarConfesiones() {
+      const { data, error } = await db
+        .from("confesiones")
+        .select("*")
+        .order("creado_en", { ascending: false });
+
+      if (error) {
+        console.error("Supabase error:", error);
+        feed.innerHTML = `<div class="empty">Error: ${escaparHTML(error.message || error.code || "desconocido")}</div>`;
+        return;
+      }
+
+      confesionesCache = data || [];
+      renderizarFeed();
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        filtroActual = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.classList.toggle("active", b === btn);
+        });
+        renderizarFeed();
+      });
+    });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
