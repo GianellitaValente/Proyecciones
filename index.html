@@ -804,6 +804,23 @@
       max-height: 360px;
       overflow: auto;
     }
+
+    .pc-share-fallback {
+      display: none;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-top: 0.65rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 16px;
+      background: #fcf6f8;
+      border: 1.5px dashed #f3dae3;
+      font-size: 0.8rem;
+      color: #7c626a;
+      font-weight: 700;
+    }
+    .pc-share-fallback.visible { display: flex; }
+
     .share-preview-wrap canvas { width: 100%; height: auto; border-radius: 14px; display: block; }
 
   </style>
@@ -958,6 +975,11 @@
         <button type="button" class="mini-btn pink" id="btnDownloadShareCard">Descargar imagen</button>
         <button type="button" class="reply-send" id="btnShareNative">Compartir imagen + link</button>
         <button type="button" class="mini-btn" id="btnCloseShareModal">Cerrar</button>
+      </div>
+      <div class="pc-share-fallback" id="pcShareFallback" aria-live="polite">
+        <span>Sin compartir mixto aquí:</span>
+        <button type="button" class="mini-btn pink" id="btnFallbackCopyImg">Copiar imagen</button>
+        <button type="button" class="mini-btn" id="btnFallbackCopyLink">Copiar link</button>
       </div>
     </div>
   </div>
@@ -1141,44 +1163,65 @@
       a.click();
     });
 
+    const pcShareFallback = document.getElementById("pcShareFallback");
+
+    async function obtenerBlobTarjeta() {
+      if (!shareCardDataUrl) return null;
+      const res = await fetch(shareCardDataUrl);
+      return await res.blob();
+    }
+
+    async function copiarImagenTarjeta() {
+      const blob = await obtenerBlobTarjeta();
+      if (!blob) return false;
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          setStatus("Imagen copiada al portapapeles.");
+          return true;
+        } catch (err) {
+          console.warn("Clipboard image error:", err);
+        }
+      }
+      const a = document.createElement("a");
+      a.href = shareCardDataUrl;
+      a.download = "confesion-card.png";
+      a.click();
+      setStatus("Tu navegador no permite copiar imagen al portapapeles: se descargó el PNG.");
+      return false;
+    }
+
+    document.getElementById("btnFallbackCopyImg").addEventListener("click", copiarImagenTarjeta);
+    document.getElementById("btnFallbackCopyLink").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(shareCardLink); setStatus("Link copiado."); }
+      catch { setStatus(`Enlace: ${shareCardLink}`); }
+    });
+
     document.getElementById("btnShareNative").addEventListener("click", async () => {
       if (!shareCardDataUrl) return;
-      const shareText = `Mira esta confesión: ${shareCardLink}`;
       try {
-        const res = await fetch(shareCardDataUrl);
-        const blob = await res.blob();
+        const blob = await obtenerBlobTarjeta();
         const file = new File([blob], "confesion-card.png", { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: "Muro de confesiones",
-            text: "Mira esta confesión",
-            url: shareCardLink,
-            files: [file]
-          });
+        const payloadMixto = {
+          title: "Muro de confesiones",
+          text: `Mira esta confesión: ${shareCardLink}`,
+          url: shareCardLink,
+          files: [file]
+        };
+        if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare(payloadMixto)) {
+          await navigator.share(payloadMixto);
+          pcShareFallback.classList.remove("visible");
           setStatus("Compartido.");
           return;
         }
       } catch (err) {
         if (err && err.name === "AbortError") return;
-        console.warn("Native share files fallback:", err);
+        console.warn("Native mixed share unavailable:", err);
       }
-      // Fallback para navegadores de escritorio que no soportan compartir archivos
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: "Muro de confesiones", text: shareText, url: shareCardLink });
-          return;
-        }
-      } catch {}
-      try {
-        await navigator.clipboard.writeText(shareText);
-        const a = document.createElement("a");
-        a.href = shareCardDataUrl;
-        a.download = "confesion-card.png";
-        a.click();
-        setStatus("Tu navegador no permite enviar imagen+link juntos: se descargó la imagen y se copió el enlace.");
-      } catch {
-        setStatus("Descarga la imagen y copia el enlace por separado.", true);
-      }
+
+      // Solo cuando no hay compatibilidad con compartir de manera mixta: mostrar Copiar imagen y al lado Copiar link
+      pcShareFallback.classList.add("visible");
+      setStatus("Este navegador no soporta compartir imagen + link juntos; usa Copiar imagen o Copiar link.");
     });
 
     const draftHintEl = document.getElementById("draftHint");
@@ -2114,6 +2157,7 @@
         shareCardLink = `${window.location.origin}${window.location.pathname}?post=${encodeURIComponent(cid)}`;
         const item = confesionesCache.find(c => String(c.id) === String(cid));
         if (item) {
+          pcShareFallback.classList.remove("visible");
           dibujarTarjetaCompartir(item);
           shareModal.classList.add("open");
         }
