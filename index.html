@@ -6,19 +6,19 @@
   <title>Muro de confesiones</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23fdeef3'/%3E%3Cpath d='M32 51s-18-11.2-18-24.2C14 20.1 19.2 15 25.4 15c3.5 0 5.6 1.7 6.6 3.5C33 16.7 35.1 15 38.6 15 44.8 15 50 20.1 50 26.8 50 39.8 32 51 32 51z' fill='%23f493b2'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#f493b2" />
+  <meta name="theme-color" content="#f493b2" />
   <meta name="description" content="Muro de confesiones anónimo y con nombre: publica, reacciona, vota encuestas y responde en hilo." />
-<meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://gianellitavalente.github.io/Proyecciones/" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://gianellitavalente.github.io/Proyecciones/" />
 
-<!-- Para que al compartir el enlace en WhatsApp, Discord o X se vea bonito -->
-<meta property="og:type" content="website" />
-<meta property="og:title" content="Muro de confesiones" />
-<meta property="og:description" content="Publica confesiones, encuestas y respuestas en un espacio seguro." />
-<meta property="og:url" content="https://gianellitavalente.github.io/Proyecciones/" />
+  <!-- Para que al compartir el enlace en WhatsApp, Discord o X se vea bonito -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Muro de confesiones" />
+  <meta property="og:description" content="Publica confesiones, encuestas y respuestas en un espacio seguro." />
+  <meta property="og:url" content="https://gianellitavalente.github.io/Proyecciones/" />
 
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -66,7 +66,7 @@
       margin-bottom: 1.5rem;
       box-shadow: 0 10px 26px rgba(234, 168, 190, 0.14);
     }
-    input[type="text"], textarea {
+    input[type="text"], textarea, select {
       width: 100%;
       background: #fcf6f8;
       border: 1.5px solid #f3dae3;
@@ -80,7 +80,7 @@
     }
     input[type="text"] { margin-bottom: 0.85rem; }
     input[type="text"]::placeholder, textarea::placeholder { color: #b99ea7; }
-    input[type="text"]:focus, textarea:focus {
+    input[type="text"]:focus, textarea:focus, select:focus {
       background: #ffffff;
       border-color: #f4a4be;
       box-shadow: 0 0 0 4px rgba(244, 164, 190, 0.2);
@@ -94,7 +94,10 @@
 
     .poll-builder { display: none; background: #fcf6f8; border: 1.5px solid #f3dae3; border-radius: 22px; padding: 1rem; margin-bottom: 0.95rem; }
     .poll-builder.visible { display: block; }
-    .poll-builder input[type="text"] { background: #ffffff; margin-bottom: 0.6rem; }
+    .poll-builder input[type="text"], .poll-builder select { background: #ffffff; margin-bottom: 0.6rem; padding: 0.62rem 0.9rem; font-size: 0.88rem; }
+    .poll-rules-row { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.65rem; }
+    .poll-rules-row label.rule-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; color: #7c626a; cursor: pointer; }
+    .poll-rules-row input[type="checkbox"] { accent-color: #87a354; }
     .poll-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .mini-btn { background: #f1f6e4; color: #7c9749; border: 1px solid #dce9c2; border-radius: 999px; padding: 0.35rem 0.85rem; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
     .mini-btn.pink { background: #fdeef3; color: #df7797; border-color: #f4b6ca; }
@@ -180,6 +183,14 @@
       background: #eef4ff;
       color: #6b7fd7;
     }
+    .closed-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #f1f6e4;
+      color: #6f8a3e;
+    }
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg { line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; color: #5a4a4f; padding: 0.15rem 0.2rem; }
     .card-img { display: block; width: 100%; max-height: 380px; object-fit: cover; border-radius: 20px; margin-top: 0.85rem; border: 1.5px solid #f7e3ea; }
@@ -250,15 +261,30 @@
     .video-fallback-link:hover { text-decoration: underline; }
 
     .poll-box { margin-top: 0.95rem; background: #fcf6f8; border: 1.5px solid #f3dae3; border-radius: 20px; padding: 0.95rem 1rem; }
-    .poll-q { font-size: 0.88rem; font-weight: 700; color: #c86787; margin-bottom: 0.65rem; }
-    .poll-opt { position: relative; width: 100%; text-align: left; background: #ffffff; border: 1.5px solid #f1d6e0; border-radius: 14px; padding: 0.62rem 0.85rem; margin-bottom: 0.45rem; cursor: pointer; overflow: hidden; font-size: 0.88rem; color: #5a4a4f; font-weight: 600; }
+    .poll-q { font-size: 0.88rem; font-weight: 700; color: #c86787; margin-bottom: 0.65rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .poll-opt { position: relative; width: 100%; text-align: left; background: #ffffff; border: 1.5px solid #f1d6e0; border-radius: 14px; padding: 0.62rem 0.85rem; margin-bottom: 0.45rem; cursor: pointer; overflow: visible; font-size: 0.88rem; color: #5a4a4f; font-weight: 600; }
     .poll-opt:last-of-type { margin-bottom: 0.35rem; }
     .poll-opt:disabled { cursor: default; }
-    .poll-bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(249, 178, 200, 0.28); z-index: 0; transition: width 0.25s ease; }
+    .poll-bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(249, 178, 200, 0.28); z-index: 0; border-radius: 12px; transition: width 0.25s ease; }
     .poll-opt.picked { border-color: #87a354; }
     .poll-opt.picked .poll-bar { background: rgba(203, 224, 159, 0.42); }
+    .poll-opt.winner { border-color: #e88ca9; box-shadow: 0 4px 12px rgba(244, 147, 178, 0.2); }
     .poll-content { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 0.6rem; }
     .poll-meta { font-size: 0.78rem; color: #9c828b; }
+
+    .confetti-piece {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 5;
+      animation: confetti-pop 1.15s ease-out forwards;
+    }
+    @keyframes confetti-pop {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.55) rotate(360deg); opacity: 0; }
+    }
 
     .card-actions {
       display: flex;
@@ -455,6 +481,19 @@
           <input type="text" class="poll-opt-input" placeholder="Opción 1 (ej. Hablar con alguien de confianza)" maxlength="70" />
           <input type="text" class="poll-opt-input" placeholder="Opción 2 (ej. Tomarse un respiro)" maxlength="70" />
         </div>
+        <div class="poll-rules-row">
+          <select id="pollDuracion" aria-label="Duración de la encuesta" style="flex:1;min-width:180px;margin-bottom:0;">
+            <option value="48">Cerrar en 2 días (si hay ganadora)</option>
+            <option value="24">Cerrar en 1 día (si hay ganadora)</option>
+            <option value="72">Cerrar en 3 días (si hay ganadora)</option>
+            <option value="168">Cerrar en 7 días (si hay ganadora)</option>
+            <option value="0">Sin límite de tiempo</option>
+          </select>
+          <label class="rule-check">
+            <input type="checkbox" id="pollVentaja5" checked />
+            Cerrar con +5 votos de ventaja
+          </label>
+        </div>
         <div class="poll-actions">
           <button type="button" class="mini-btn" id="btnAddOpt">+ Opción</button>
           <button type="button" class="mini-btn pink" id="btnPresetAyuda">Usar opciones de ayuda</button>
@@ -488,6 +527,7 @@
     <div class="toolbar">
       <div class="filters" role="group" aria-label="Filtrar confesiones">
         <button type="button" class="filter-btn active" data-filter="all">Todas</button>
+        <button type="button" class="filter-btn" data-filter="active_polls">Encuestas activas</button>
         <button type="button" class="filter-btn" data-filter="named">Con nombre</button>
         <button type="button" class="filter-btn" data-filter="anon">Anónimas</button>
         <button type="button" class="filter-btn" data-filter="mine" id="btnFilterMine">Mis confesiones</button>
@@ -531,6 +571,8 @@
     const pollBuilder = document.getElementById("pollBuilder");
     const pollPreguntaEl = document.getElementById("pollPregunta");
     const pollOpcionesWrap = document.getElementById("pollOpcionesWrap");
+    const pollDuracionEl = document.getElementById("pollDuracion");
+    const pollVentaja5El = document.getElementById("pollVentaja5");
     const btnAddOpt = document.getElementById("btnAddOpt");
     const btnPresetAyuda = document.getElementById("btnPresetAyuda");
     const inputImg = document.getElementById("imagen");
@@ -545,6 +587,7 @@
     let pickersAbiertos = {};
     let respondiendoA = {};
     let videosActivos = {};
+    let confetiDisparado = {};
     let filtroActual = "all";
     let archivoSeleccionado = null;
     let previewUrlActual = null;
@@ -572,6 +615,63 @@
     }
 
     const votanteKey = obtenerVotanteKey();
+
+    function tieneEncuesta(item) {
+      return Array.isArray(item.encuesta_opciones) && item.encuesta_opciones.length >= 2;
+    }
+
+    function evaluarEstadoEncuesta(item) {
+      if (!tieneEncuesta(item)) return { esEncuesta: false, cerrada: false, ganadorIdx: -1, motivo: "" };
+
+      const conteos = item.encuesta_opciones.map(o => Number(o.votos) || 0);
+      const ordenados = [...conteos].sort((a, b) => b - a);
+      const max1 = ordenados[0] ?? 0;
+      const max2 = ordenados[1] ?? 0;
+      const ventaja = max1 - max2;
+      const hayGanadorUnico = max1 > 0 && max1 > max2;
+      const ganadorIdx = hayGanadorUnico ? conteos.indexOf(max1) : -1;
+
+      const cerrarPorVentaja = item.encuesta_cerrar_ventaja !== false;
+      if (cerrarPorVentaja && ventaja >= 5 && ganadorIdx !== -1) {
+        return { esEncuesta: true, cerrada: true, ganadorIdx, motivo: "Cerrada (+5 votos de ventaja)" };
+      }
+
+      const horas = Number(item.encuesta_duracion_horas);
+      if (horas > 0 && item.creado_en) {
+        const transcurridoMs = Date.now() - new Date(item.creado_en).getTime();
+        if (transcurridoMs >= horas * 3600 * 1000 && max1 >= 2 && ganadorIdx !== -1) {
+          return { esEncuesta: true, cerrada: true, ganadorIdx, motivo: "Cerrada por tiempo" };
+        }
+      }
+
+      return {
+        esEncuesta: true,
+        cerrada: false,
+        ganadorIdx: -1,
+        motivo: horas > 0 ? `Cierra en ${horas}h si hay ganadora` : "Abierta"
+      };
+    }
+
+    function lanzarConfetiEnGanadora(confId, ganadorIdx) {
+      const clave = `${confId}-${ganadorIdx}`;
+      if (confetiDisparado[clave]) return;
+      const el = feed.querySelector(`[data-poll-opt="${confId}-${ganadorIdx}"]`);
+      if (!el) return;
+
+      confetiDisparado[clave] = true;
+      const colores = ["#f493b2", "#c4b5fd", "#93c5fd", "#fde047", "#a7f3d0"];
+      for (let i = 0; i < 18; i++) {
+        const p = document.createElement("span");
+        p.className = "confetti-piece";
+        p.style.left = `${15 + Math.random() * 70}%`;
+        p.style.top = "35%";
+        p.style.backgroundColor = colores[i % colores.length];
+        p.style.setProperty("--dx", `${(Math.random() - 0.5) * 130}px`);
+        p.style.setProperty("--dy", `${-35 - Math.random() * 65}px`);
+        el.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
+      }
+    }
 
     function esMia(item) {
       return Boolean(item && item.autor_key && item.autor_key === votanteKey);
@@ -799,37 +899,47 @@
     }
 
     function renderEncuesta(item, votosLocales) {
-      if (!Array.isArray(item.encuesta_opciones) || item.encuesta_opciones.length < 2) return "";
+      if (!tieneEncuesta(item)) return "";
+      const estado = evaluarEstadoEncuesta(item);
       const totalVotos = item.encuesta_opciones.reduce((acc, o) => acc + (Number(o.votos) || 0), 0);
       const votoPrevio = votosLocales[String(item.id)];
-      const yaVoto = votoPrevio !== undefined;
+      const bloqueada = estado.cerrada || votoPrevio !== undefined;
 
       const opcionesHtml = item.encuesta_opciones.map((op, idx) => {
         const votos = Number(op.votos) || 0;
         const pct = totalVotos > 0 ? Math.round((votos / totalVotos) * 100) : 0;
         const esElegida = votoPrevio === idx;
+        const esGanadora = estado.cerrada && estado.ganadorIdx === idx;
         return `
           <button
             type="button"
-            class="poll-opt ${esElegida ? "picked" : ""}"
+            class="poll-opt ${esElegida ? "picked" : ""} ${esGanadora ? "winner" : ""}"
             data-vote-conf="${escaparHTML(String(item.id))}"
             data-vote-idx="${idx}"
-            ${yaVoto ? "disabled" : ""}
+            data-poll-opt="${escaparHTML(String(item.id))}-${idx}"
+            ${bloqueada ? "disabled" : ""}
           >
             <div class="poll-bar" style="width:${pct}%"></div>
             <div class="poll-content">
-              <span>${escaparHTML(op.texto)}${esElegida ? " ✓" : ""}</span>
+              <span>${esGanadora ? "🎉 " : ""}${escaparHTML(op.texto)}${esElegida ? " ✓" : ""}</span>
               <span>${pct}% (${votos})</span>
             </div>
           </button>
         `;
       }).join("");
 
+      const pieEstado = estado.cerrada
+        ? estado.motivo
+        : (votoPrevio !== undefined ? "Ya votaste en este dispositivo" : estado.motivo);
+
       return `
         <div class="poll-box">
-          <div class="poll-q">${escaparHTML(item.encuesta_pregunta || "¿Qué debería hacer?")}</div>
+          <div class="poll-q">
+            <span>${escaparHTML(item.encuesta_pregunta || "¿Qué debería hacer?")}</span>
+            ${estado.cerrada ? `<span class="closed-tag">Finalizada</span>` : ""}
+          </div>
           ${opcionesHtml}
-          <div class="poll-meta">${totalVotos} ${totalVotos === 1 ? "voto" : "votos"} · ${yaVoto ? "Ya votaste en este dispositivo" : "Toca una opción para votar"}</div>
+          <div class="poll-meta">${totalVotos} ${totalVotos === 1 ? "voto" : "votos"} · ${escaparHTML(pieEstado)}</div>
         </div>
       `;
     }
@@ -976,6 +1086,10 @@
       const reaccionesLocales = leerMapaLocal("muro_reacciones_emitidas");
 
       const filtradas = confesionesCache.filter(item => {
+        if (filtroActual === "active_polls") {
+          const estado = evaluarEstadoEncuesta(item);
+          return estado.esEncuesta && !estado.cerrada;
+        }
         if (filtroActual === "named") return tieneNombre(item.nombre);
         if (filtroActual === "anon") return !tieneNombre(item.nombre);
         if (filtroActual === "mine") return esMia(item);
@@ -984,6 +1098,7 @@
 
       if (filtradas.length === 0) {
         const msg =
+          filtroActual === "active_polls" ? "No hay encuestas activas en este momento." :
           filtroActual === "named" ? "No hay confesiones con nombre todavía." :
           filtroActual === "anon" ? "No hay confesiones anónimas todavía." :
           filtroActual === "mine" ? "No tienes confesiones guardadas en este navegador." :
@@ -1019,6 +1134,13 @@
       }).join("");
 
       activarImagenesVisibles();
+
+      for (const item of filtradas) {
+        const estado = evaluarEstadoEncuesta(item);
+        if (estado.cerrada && estado.ganadorIdx !== -1) {
+          lanzarConfetiEnGanadora(item.id, estado.ganadorIdx);
+        }
+      }
     }
 
     async function enviarReaccion(confId, emojiKey, triggerBtn) {
@@ -1152,6 +1274,12 @@
         const votosLocales = leerMapaLocal("muro_votos_emitidos");
         if (votosLocales[confesionId] !== undefined) return;
 
+        const target = confesionesCache.find(c => String(c.id) === String(confesionId));
+        if (target && evaluarEstadoEncuesta(target).cerrada) {
+          renderizarFeed();
+          return;
+        }
+
         voteBtn.disabled = true;
         const { data, error } = await db.rpc("votar_confesion", {
           p_confesion_id: Number.isNaN(Number(confesionId)) ? confesionId : Number(confesionId),
@@ -1174,7 +1302,6 @@
 
         votosLocales[confesionId] = opcionIdx;
         guardarMapaLocal("muro_votos_emitidos", votosLocales);
-        const target = confesionesCache.find(c => String(c.id) === String(confesionId));
         if (target && Array.isArray(data)) target.encuesta_opciones = data;
         renderizarFeed();
         return;
@@ -1459,6 +1586,8 @@
 
       let encuestaPregunta = null;
       let encuestaOpciones = null;
+      let encuestaDuracionHoras = null;
+      let encuestaCerrarVentaja = null;
 
       if (activarEncuestaEl.checked) {
         const textos = Array.from(pollOpcionesWrap.querySelectorAll(".poll-opt-input"))
@@ -1470,6 +1599,8 @@
         }
         encuestaPregunta = pollPreguntaEl.value.trim() || "¿Qué debería hacer?";
         encuestaOpciones = textos.map(texto => ({ texto, votos: 0 }));
+        encuestaDuracionHoras = Number(pollDuracionEl.value) || 0;
+        encuestaCerrarVentaja = Boolean(pollVentaja5El.checked);
       }
 
       btnEnviar.disabled = true;
@@ -1491,13 +1622,16 @@
           video_url: videoUrl,
           autor_key: votanteKey,
           encuesta_pregunta: encuestaPregunta,
-          encuesta_opciones: encuestaOpciones
+          encuesta_opciones: encuestaOpciones,
+          encuesta_duracion_horas: encuestaDuracionHoras,
+          encuesta_cerrar_ventaja: encuestaCerrarVentaja
         }]);
 
       btnEnviar.disabled = false;
       if (error) { console.error("Insert error:", error); setStatus("No se pudo publicar.", true); return; }
 
       form.reset();
+      pollVentaja5El.checked = true;
       charCountEl.textContent = "0 / 500";
       pollBuilder.classList.remove("visible");
       limpiarImagen();
