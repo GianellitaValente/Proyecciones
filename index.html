@@ -258,6 +258,10 @@
     }
     .reactions-row { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
     .react-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      max-width: 240px;
       background: #fcf6f8;
       border: 1.5px solid #f2d9e2;
       color: #6d585f;
@@ -270,6 +274,20 @@
     }
     .react-btn:hover { border-color: #f4b6ca; transform: translateY(-1px); }
     .react-btn.active { background: #f1f6e4; border-color: #b7d282; color: #69833b; }
+    .react-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 175px;
+    }
+    .react-sticker {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid #f2d9e2;
+    }
 
     .picker-wrap {
       display: none;
@@ -283,9 +301,10 @@
     }
     .picker-wrap.open { display: flex; }
     .picker-presets { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-    .picker-custom { display: flex; gap: 0.45rem; align-items: center; }
-    .picker-custom input {
+    .picker-custom { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; }
+    .picker-custom input[type="text"] {
       flex: 1;
+      min-width: 180px;
       margin-bottom: 0;
       padding: 0.48rem 0.75rem;
       border-radius: 12px;
@@ -302,6 +321,25 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .picker-sticker-label {
+      background: #f1f6e4;
+      color: #7c9749;
+      border: 1px solid #dce9c2;
+      border-radius: 12px;
+      padding: 0.48rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .picker-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: #9c828b;
+      font-weight: 600;
     }
 
     .reply-toggle {
@@ -410,7 +448,7 @@
       </div>
 
       <div class="upload-row">
-        <label class="file-label" for="imagen">Añadir imagen (máx. 2.5 MB)</label>
+        <label class="file-label" for="imagen">Añadir imagen (se auto-comprime)</label>
         <input type="file" id="imagen" accept="image/jpeg,image/png,image/webp,image/gif" />
         <span class="file-name" id="fileName">Ninguna seleccionada</span>
         <button type="button" class="clear-img" id="btnQuitarImg">Quitar</button>
@@ -453,7 +491,13 @@
     const SUPABASE_URL = "https://mhipllnqbhjranigbipv.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_8d64xbmH871inu5A7W7FHQ_ZPwQzr79";
     const BUCKET = "confesiones-imgs";
-    const MAX_BYTES = 2.5 * 1024 * 1024;
+    const MAX_INPUT_BYTES = 12 * 1024 * 1024;
+    const MAX_GIF_BYTES = 4 * 1024 * 1024;
+    const MAX_STICKER_INPUT_BYTES = 8 * 1024 * 1024;
+    const MAX_STICKER_OUTPUT_BYTES = 512 * 1024;
+    const MAX_PALABRAS_REACCION = 10;
+    const MAX_CHIPS_REACCION = 15;
+    const PREFIJO_IMG_REACCION = "img:";
     const TIPOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     const EMOJIS_RAPIDOS = ["♡", "🫂", "✨", "😂", "🌸", "🥺", "😭", "🔥", "🫶", "💜", "🙏", "👀"];
 
@@ -614,17 +658,28 @@
       }
     }
 
+    function validarArchivoImagen(file, esGifPermitidoPesado = false) {
+      if (!file || !TIPOS_PERMITIDOS.includes(file.type)) {
+        return "Solo se admiten JPG, PNG, WEBP o GIF.";
+      }
+      const limite = file.type === "image/gif"
+        ? (esGifPermitidoPesado ? MAX_STICKER_INPUT_BYTES : MAX_GIF_BYTES)
+        : MAX_INPUT_BYTES;
+      if (file.size > limite) {
+        return file.type === "image/gif"
+          ? "El GIF supera los 4 MB."
+          : "La imagen supera los 12 MB.";
+      }
+      return null;
+    }
+
     inputImg.addEventListener("change", () => {
       const file = inputImg.files && inputImg.files[0];
       if (!file) { limpiarImagen(); return; }
-      if (!TIPOS_PERMITIDOS.includes(file.type)) {
+      const err = validarArchivoImagen(file, false);
+      if (err) {
         limpiarImagen();
-        setStatus("Solo se admiten JPG, PNG, WEBP o GIF.", true);
-        return;
-      }
-      if (file.size > MAX_BYTES) {
-        limpiarImagen();
-        setStatus("La imagen supera los 2.5 MB.", true);
+        setStatus(err, true);
         return;
       }
       if (previewUrlActual) URL.revokeObjectURL(previewUrlActual);
@@ -643,6 +698,29 @@
     function escaparHTML(texto) { const d = document.createElement("div"); d.textContent = texto ?? ""; return d.innerHTML; }
     function esUrlSegura(url) { return typeof url === "string" && /^https:\/\//i.test(url); }
     function formatearFecha(iso) { return new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
+
+    function normalizarTextoReaccion(raw) {
+      return (raw || "").trim().replace(/\s+/g, " ");
+    }
+
+    function contarPalabras(texto) {
+      const limpio = normalizarTextoReaccion(texto);
+      return limpio ? limpio.split(" ").length : 0;
+    }
+
+    function esClaveImagenReaccion(key) {
+      if (typeof key !== "string" || !key.startsWith(PREFIJO_IMG_REACCION)) return false;
+      const url = key.slice(PREFIJO_IMG_REACCION.length);
+      return new RegExp(`^https://[A-Za-z0-9.-]+\\.supabase\\.co/storage/v1/object/public/${BUCKET}/[A-Za-z0-9._-]+$`, "i").test(url);
+    }
+
+    function renderContenidoReaccion(key) {
+      if (esClaveImagenReaccion(key)) {
+        const url = key.slice(PREFIJO_IMG_REACCION.length);
+        return `<img class="react-sticker" src="${escaparHTML(url)}" alt="Sticker" loading="lazy" />`;
+      }
+      return `<span class="react-label">${escaparHTML(key)}</span>`;
+    }
 
     function extraerYouTubeId(url) {
       if (typeof url !== "string") return null;
@@ -755,12 +833,12 @@
       const clavesVisibles = Array.from(new Set([
         ...Object.keys(counts).filter(k => (Number(counts[k]) || 0) > 0),
         ...misReacciones
-      ]));
+      ])).slice(0, MAX_CHIPS_REACCION);
 
       const botonesHtml = clavesVisibles.map(emoji => {
         const activa = misReacciones.includes(emoji);
         const n = Number(counts[emoji]) || 0;
-        return `<button type="button" class="react-btn ${activa ? "active" : ""}" data-react-conf="${escaparHTML(confId)}" data-react-key="${escaparHTML(emoji)}">${escaparHTML(emoji)} ${n}</button>`;
+        return `<button type="button" class="react-btn ${activa ? "active" : ""}" data-react-conf="${escaparHTML(confId)}" data-react-key="${escaparHTML(emoji)}">${renderContenidoReaccion(emoji)} <span>${n}</span></button>`;
       }).join("");
 
       const presetsHtml = EMOJIS_RAPIDOS.map(emoji => {
@@ -795,8 +873,16 @@
         <div class="picker-wrap ${pickerAbierto ? "open" : ""}">
           <div class="picker-presets">${presetsHtml}</div>
           <div class="picker-custom" data-custom-picker="${escaparHTML(confId)}">
-            <input type="text" maxlength="16" placeholder="O pega/escribe cualquier emoji..." />
+            <input type="text" maxlength="64" placeholder="Emoji o texto corto (máx. 10 palabras)..." />
             <button type="button" class="picker-add">Añadir</button>
+            <label class="picker-sticker-label">
+              Sticker
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" data-sticker-input="${escaparHTML(confId)}" />
+            </label>
+          </div>
+          <div class="picker-meta">
+            <span>Hasta 10 palabras o 1 mini-sticker</span>
+            <span data-word-count="${escaparHTML(confId)}">0 / 10 palabras</span>
           </div>
         </div>
         <div class="replies-box ${estaAbierto ? "open" : ""}">
@@ -806,7 +892,7 @@
             <textarea name="mensaje" placeholder="Escribe una respuesta o consejo..." maxlength="350" required></textarea>
             <div class="reply-upload">
               <label class="reply-file-label">
-                Foto (máx. 2.5 MB)
+                Foto (auto-comprime)
                 <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
               </label>
               <span class="reply-file-name" data-reply-file-name>Sin foto</span>
@@ -903,8 +989,23 @@
     }
 
     async function enviarReaccion(confId, emojiKey, triggerBtn) {
-      const limpio = (emojiKey || "").trim();
+      let limpio = (emojiKey || "").trim();
       if (!limpio) return;
+
+      if (!esClaveImagenReaccion(limpio)) {
+        limpio = normalizarTextoReaccion(limpio);
+        if (!limpio) return;
+        const palabras = contarPalabras(limpio);
+        if (palabras > MAX_PALABRAS_REACCION) {
+          setStatus(`Máximo ${MAX_PALABRAS_REACCION} palabras en una reacción.`, true);
+          return;
+        }
+        if (limpio.length > 64) {
+          setStatus("La reacción es demasiado larga.", true);
+          return;
+        }
+      }
+
       if (triggerBtn) triggerBtn.disabled = true;
 
       const { data, error } = await db.rpc("reaccionar_confesion", {
@@ -929,10 +1030,53 @@
       const target = confesionesCache.find(c => String(c.id) === String(confId));
       if (target && data && typeof data === "object") target.reacciones = data;
       pickersAbiertos[confId] = false;
+      setStatus("");
       renderizarFeed();
     }
 
-    feed.addEventListener("change", (e) => {
+    feed.addEventListener("input", (e) => {
+      const wrap = e.target.closest("[data-custom-picker]");
+      if (!wrap || e.target.type !== "text") return;
+      const confId = wrap.dataset.customPicker;
+      const counter = feed.querySelector(`[data-word-count="${confId}"]`);
+      if (counter) {
+        const n = contarPalabras(e.target.value);
+        counter.textContent = `${n} / ${MAX_PALABRAS_REACCION} palabras`;
+        counter.style.color = n > MAX_PALABRAS_REACCION ? "#d65d82" : "#9c828b";
+      }
+    });
+
+    feed.addEventListener("change", async (e) => {
+      const stickerInput = e.target.closest("[data-sticker-input]");
+      if (stickerInput) {
+        const confId = stickerInput.dataset.stickerInput;
+        const file = stickerInput.files && stickerInput.files[0];
+        stickerInput.value = "";
+        if (!file) return;
+
+        const err = validarArchivoImagen(file, true);
+        if (err) {
+          setStatus(err, true);
+          return;
+        }
+
+        const wrap = stickerInput.closest("[data-custom-picker]");
+        const addBtn = wrap?.querySelector(".picker-add");
+        if (addBtn) addBtn.disabled = true;
+        setStatus("Comprimiendo sticker...");
+
+        try {
+          const url = await subirSticker(file);
+          await enviarReaccion(confId, `${PREFIJO_IMG_REACCION}${url}`, addBtn);
+        } catch (uploadErr) {
+          console.error("Sticker upload error:", uploadErr);
+          setStatus("No se pudo subir el sticker.", true);
+        } finally {
+          if (addBtn) addBtn.disabled = false;
+        }
+        return;
+      }
+
       const input = e.target.closest(".reply-form input[type='file']");
       if (!input) return;
       const labelSpan = input.closest(".reply-form")?.querySelector("[data-reply-file-name]");
@@ -941,15 +1085,10 @@
         if (labelSpan) labelSpan.textContent = "Sin foto";
         return;
       }
-      if (!TIPOS_PERMITIDOS.includes(file.type)) {
+      const err = validarArchivoImagen(file, false);
+      if (err) {
         input.value = "";
-        setStatus("Solo se admiten JPG, PNG, WEBP o GIF en respuestas.", true);
-        if (labelSpan) labelSpan.textContent = "Sin foto";
-        return;
-      }
-      if (file.size > MAX_BYTES) {
-        input.value = "";
-        setStatus("La foto de respuesta supera los 2.5 MB.", true);
+        setStatus(err, true);
         if (labelSpan) labelSpan.textContent = "Sin foto";
         return;
       }
@@ -1020,7 +1159,7 @@
       if (addCustomBtn) {
         const wrap = addCustomBtn.closest("[data-custom-picker]");
         const confId = wrap.dataset.customPicker;
-        const input = wrap.querySelector("input");
+        const input = wrap.querySelector("input[type='text']");
         await enviarReaccion(confId, input.value, addCustomBtn);
         return;
       }
@@ -1171,23 +1310,44 @@
       btnRefrescar.disabled = false;
     });
 
+    async function codificarCanvasWebp(bitmap, maxLado, calidad) {
+      const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * escala));
+      canvas.height = Math.max(1, Math.round(bitmap.height * escala));
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return await new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob || null), "image/webp", calidad);
+      });
+    }
+
     async function comprimirImagen(file) {
       if (file.type === "image/gif") return file;
       try {
         const bitmap = await createImageBitmap(file);
-        const maxLado = 1200;
-        const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(bitmap.width * escala));
-        canvas.height = Math.max(1, Math.round(bitmap.height * escala));
-        canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        let blob = await codificarCanvasWebp(bitmap, 1200, 0.78);
+        if (blob && blob.size > 1.2 * 1024 * 1024) {
+          blob = await codificarCanvasWebp(bitmap, 960, 0.65);
+        }
         bitmap.close();
-        return await new Promise((resolve) => {
-          canvas.toBlob((blob) => {
-            if (!blob || blob.size >= file.size) return resolve(file);
-            resolve(new File([blob], "confesion.webp", { type: "image/webp" }));
-          }, "image/webp", 0.78);
-        });
+        if (!blob || blob.size >= file.size) return file;
+        return new File([blob], "confesion.webp", { type: "image/webp" });
+      } catch {
+        return file;
+      }
+    }
+
+    async function comprimirSticker(file) {
+      if (file.type === "image/gif") return file;
+      try {
+        const bitmap = await createImageBitmap(file);
+        let blob = await codificarCanvasWebp(bitmap, 256, 0.72);
+        if (blob && blob.size > MAX_STICKER_OUTPUT_BYTES) {
+          blob = await codificarCanvasWebp(bitmap, 192, 0.58);
+        }
+        bitmap.close();
+        if (!blob || blob.size >= file.size) return file;
+        return new File([blob], "sticker.webp", { type: "image/webp" });
       } catch {
         return file;
       }
@@ -1197,6 +1357,18 @@
       const lista = await comprimirImagen(file);
       const ext = lista.type === "image/webp" ? "webp" : (file.name.split(".").pop()?.toLowerCase() || "jpg");
       const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: uploadError } = await db.storage.from(BUCKET).upload(ruta, lista, { contentType: lista.type, upsert: false });
+      if (uploadError) throw uploadError;
+      return db.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+    }
+
+    async function subirSticker(file) {
+      const lista = await comprimirSticker(file);
+      if (lista.size > MAX_STICKER_OUTPUT_BYTES) {
+        throw new Error("Sticker demasiado pesado tras compresión");
+      }
+      const ext = lista.type === "image/webp" ? "webp" : (file.name.split(".").pop()?.toLowerCase() || "jpg");
+      const ruta = `stickers/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error: uploadError } = await db.storage.from(BUCKET).upload(ruta, lista, { contentType: lista.type, upsert: false });
       if (uploadError) throw uploadError;
       return db.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
