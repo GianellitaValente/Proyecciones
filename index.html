@@ -18,16 +18,14 @@
 
     .container { max-width: 640px; margin: 0 auto; }
 
-    /* Cabecera estilo banner rosado redondeado */
     .hero {
       background: linear-gradient(135deg, #f9b8cc 0%, #f7d1de 100%);
       border-radius: 32px;
-      padding: 1.8rem 1.8rem;
+      padding: 1.8rem;
       margin-bottom: 1.6rem;
       box-shadow: 0 12px 28px rgba(244, 152, 181, 0.22);
       border: 2px solid #ffffff;
       color: #ffffff;
-      position: relative;
     }
     .hero-badge {
       display: inline-block;
@@ -55,7 +53,6 @@
       font-weight: 500;
     }
 
-    /* Formulario tipo burbuja blanca */
     form {
       background: #ffffff;
       border: 1.5px solid #f7e3ea;
@@ -64,7 +61,7 @@
       margin-bottom: 1.5rem;
       box-shadow: 0 10px 26px rgba(234, 168, 190, 0.14);
     }
-    input, textarea {
+    input[type="text"], textarea {
       width: 100%;
       background: #fcf6f8;
       border: 1.5px solid #f3dae3;
@@ -76,13 +73,65 @@
       outline: none;
       transition: all 0.2s ease;
     }
-    input::placeholder, textarea::placeholder { color: #b99ea7; }
-    input:focus, textarea:focus {
+    input[type="text"]::placeholder, textarea::placeholder { color: #b99ea7; }
+    input[type="text"]:focus, textarea:focus {
       background: #ffffff;
       border-color: #f4a4be;
       box-shadow: 0 0 0 4px rgba(244, 164, 190, 0.2);
     }
     textarea { resize: vertical; min-height: 100px; }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+    }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #fdeef3;
+      color: #df7797;
+      border: 1.5px dashed #f4b6ca;
+      border-radius: 999px;
+      padding: 0.5rem 1rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .file-label:hover { background: #fbdde8; }
+    input[type="file"] { display: none; }
+    .file-name { font-size: 0.82rem; color: #9c828b; }
+    .clear-img {
+      background: #f1f6e4;
+      color: #87a354;
+      border: none;
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+    .clear-img.visible { display: inline-block; }
+
+    .preview-box {
+      display: none;
+      margin-bottom: 0.95rem;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid #f3dae3;
+      background: #fcf6f8;
+    }
+    .preview-box.visible { display: block; }
+    .preview-box img {
+      display: block;
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+    }
 
     .form-footer {
       display: flex;
@@ -111,13 +160,9 @@
       cursor: not-allowed;
       transform: none;
     }
-    .status {
-      font-size: 0.86rem;
-      color: #9ab366;
-      font-weight: 600;
-    }
+    .status { font-size: 0.86rem; color: #9ab366; font-weight: 600; }
+    .status.error { color: #d65d82; }
 
-    /* Filtros tipo pastilla / burbujita */
     .filters {
       display: flex;
       gap: 0.55rem;
@@ -148,7 +193,6 @@
       box-shadow: 0 6px 14px rgba(244, 147, 178, 0.32);
     }
 
-    /* Tarjetas de confesiones */
     .feed { display: flex; flex-direction: column; gap: 1rem; }
     .card {
       background: #ffffff;
@@ -179,11 +223,7 @@
       background: #f1f6e4;
       color: #87a354;
     }
-    .date {
-      font-size: 0.78rem;
-      color: #b79da6;
-      font-weight: 500;
-    }
+    .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg {
       line-height: 1.55;
       white-space: pre-wrap;
@@ -191,6 +231,15 @@
       font-size: 0.97rem;
       color: #5a4a4f;
       padding: 0.15rem 0.2rem;
+    }
+    .card-img {
+      display: block;
+      width: 100%;
+      max-height: 380px;
+      object-fit: cover;
+      border-radius: 20px;
+      margin-top: 0.85rem;
+      border: 1.5px solid #f7e3ea;
     }
     .empty {
       text-align: center;
@@ -214,6 +263,18 @@
     <form id="confesionForm">
       <input type="text" id="nombre" placeholder="Tu nombre o apodo (opcional)" maxlength="40" />
       <textarea id="mensaje" placeholder="Escribe tu confesión aquí..." maxlength="500" required></textarea>
+
+      <div class="upload-row">
+        <label class="file-label" for="imagen">Añadir imagen (máx. 2.5 MB)</label>
+        <input type="file" id="imagen" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <span class="file-name" id="fileName">Ninguna seleccionada</span>
+        <button type="button" class="clear-img" id="btnQuitarImg">Quitar</button>
+      </div>
+
+      <div class="preview-box" id="previewBox">
+        <img id="previewImg" alt="Vista previa" />
+      </div>
+
       <div class="form-footer">
         <button type="submit" id="btnEnviar">Publicar</button>
         <div class="status" id="status"></div>
@@ -233,18 +294,67 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    // REEMPLAZA ESTOS DOS VALORES CON LOS DE TU PROYECTO EN SUPABASE
     const SUPABASE_URL = "https://mhipllnqbhjranigbipv.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_8d64xbmH871inu5A7W7FHQ_ZPwQzr79";
+    const BUCKET = "confesiones-imgs";
+    const MAX_BYTES = 2.5 * 1024 * 1024;
+    const TIPOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const form = document.getElementById("confesionForm");
     const feed = document.getElementById("feed");
     const statusEl = document.getElementById("status");
     const btnEnviar = document.getElementById("btnEnviar");
+    const inputImg = document.getElementById("imagen");
+    const fileNameEl = document.getElementById("fileName");
+    const btnQuitarImg = document.getElementById("btnQuitarImg");
+    const previewBox = document.getElementById("previewBox");
+    const previewImg = document.getElementById("previewImg");
 
     let confesionesCache = [];
     let filtroActual = "all";
+    let archivoSeleccionado = null;
+
+    function setStatus(texto, esError = false) {
+      statusEl.textContent = texto;
+      statusEl.classList.toggle("error", esError);
+    }
+
+    function limpiarImagen() {
+      archivoSeleccionado = null;
+      inputImg.value = "";
+      fileNameEl.textContent = "Ninguna seleccionada";
+      btnQuitarImg.classList.remove("visible");
+      previewBox.classList.remove("visible");
+      previewImg.removeAttribute("src");
+    }
+
+    inputImg.addEventListener("change", () => {
+      const file = inputImg.files && inputImg.files[0];
+      if (!file) {
+        limpiarImagen();
+        return;
+      }
+      if (!TIPOS_PERMITIDOS.includes(file.type)) {
+        limpiarImagen();
+        setStatus("Solo se admiten JPG, PNG, WEBP o GIF.", true);
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        limpiarImagen();
+        setStatus("La imagen supera los 2.5 MB.", true);
+        return;
+      }
+
+      archivoSeleccionado = file;
+      fileNameEl.textContent = file.name;
+      btnQuitarImg.classList.add("visible");
+      previewImg.src = URL.createObjectURL(file);
+      previewBox.classList.add("visible");
+      setStatus("");
+    });
+
+    btnQuitarImg.addEventListener("click", limpiarImagen);
 
     function tieneNombre(item) {
       return Boolean(item.nombre && item.nombre.trim().length > 0);
@@ -254,6 +364,10 @@
       const div = document.createElement("div");
       div.textContent = texto;
       return div.innerHTML;
+    }
+
+    function esUrlSegura(url) {
+      return typeof url === "string" && /^https:\/\//i.test(url);
     }
 
     function formatearFecha(iso) {
@@ -280,6 +394,9 @@
 
       feed.innerHTML = filtradas.map(item => {
         const conNombre = tieneNombre(item);
+        const imgHtml = esUrlSegura(item.imagen_url)
+          ? `<img class="card-img" src="${escaparHTML(item.imagen_url)}" alt="Imagen adjunta" loading="lazy" />`
+          : "";
         return `
           <article class="card">
             <div class="card-header">
@@ -287,6 +404,7 @@
               <span class="date">${formatearFecha(item.creado_en)}</span>
             </div>
             <div class="msg">${escaparHTML(item.mensaje)}</div>
+            ${imgHtml}
           </article>
         `;
       }).join("");
@@ -318,6 +436,20 @@
       });
     });
 
+    async function subirImagen(file) {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error: uploadError } = await db.storage
+        .from(BUCKET)
+        .upload(ruta, file, { contentType: file.type, upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { data } = db.storage.from(BUCKET).getPublicUrl(ruta);
+      return data.publicUrl;
+    }
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const nombre = document.getElementById("nombre").value.trim();
@@ -325,21 +457,36 @@
       if (!mensaje) return;
 
       btnEnviar.disabled = true;
-      statusEl.textContent = "Publicando...";
+      setStatus(archivoSeleccionado ? "Subiendo imagen..." : "Publicando...");
 
+      let imagenUrl = null;
+      if (archivoSeleccionado) {
+        try {
+          imagenUrl = await subirImagen(archivoSeleccionado);
+        } catch (err) {
+          console.error("Upload error:", err);
+          btnEnviar.disabled = false;
+          setStatus("No se pudo subir la imagen. Revisa el bucket en Supabase.", true);
+          return;
+        }
+      }
+
+      setStatus("Publicando...");
       const { error } = await db
         .from("confesiones")
-        .insert([{ nombre: nombre || null, mensaje }]);
+        .insert([{ nombre: nombre || null, mensaje, imagen_url: imagenUrl }]);
 
       btnEnviar.disabled = false;
 
       if (error) {
-        statusEl.textContent = "No se pudo publicar. Revisa tu conexión o avisa a un moderador.";
+        console.error("Insert error:", error);
+        setStatus("No se pudo publicar. Revisa tu conexión o los datos de Supabase.", true);
         return;
       }
 
       form.reset();
-      statusEl.textContent = "¡Confesión publicada!";
+      limpiarImagen();
+      setStatus("¡Confesión publicada!");
       cargarConfesiones();
     });
 
