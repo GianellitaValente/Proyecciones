@@ -401,6 +401,24 @@
       padding: 0.85rem 0.95rem;
     }
     .replies-box.open { display: block; }
+    .reply-composer-trigger {
+      width: 100%;
+      text-align: left;
+      background: #fff3f7;
+      border: 1.5px solid #f4b6ca;
+      color: #c86787;
+      border-radius: 999px;
+      padding: 0.68rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 0.75rem;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .reply-composer-trigger:hover {
+      background: #fde6ee;
+      transform: translateY(-1px);
+    }
     .reply-item {
       background: #ffffff;
       border: 1px solid #f4e1e8;
@@ -437,6 +455,7 @@
       cursor: pointer;
     }
     .reply-file-name { font-size: 0.76rem; color: #9c828b; }
+    .reply-form { margin-bottom: 0.75rem; }
     .reply-form input[type="text"], .reply-form textarea { background: #ffffff; margin-bottom: 0.5rem; font-size: 0.88rem; padding: 0.65rem 0.9rem; }
     .reply-form textarea { min-height: 68px; }
     .reply-send {
@@ -584,6 +603,7 @@
     let confesionesCache = [];
     let respuestasPorConf = {};
     let hilosAbiertos = {};
+    let formRespAbierto = {};
     let pickersAbiertos = {};
     let respondiendoA = {};
     let videosActivos = {};
@@ -950,6 +970,7 @@
       const misReacciones = reaccionesLocales[confId] || [];
       const listaResp = respuestasPorConf[confId] || [];
       const estaAbierto = Boolean(hilosAbiertos[confId]);
+      const composerAbierto = Boolean(formRespAbierto[confId]);
       const pickerAbierto = Boolean(pickersAbiertos[confId]);
       const vistas = leerMapaLocal("muro_respuestas_vistas");
       const noLeidas = esMia(item) ? Math.max(0, listaResp.length - Number(vistas[confId] || 0)) : 0;
@@ -997,6 +1018,32 @@
 
       const hiloHtml = renderHilo(null, 0) || `<div class="poll-meta">Aún no hay respuestas.</div>`;
 
+      const composerHtml = !composerAbierto
+        ? `<button type="button" class="reply-composer-trigger" data-open-reply-form="${escaparHTML(confId)}">✍️ Escribe una respuesta o consejo...</button>`
+        : `
+          <form class="reply-form" data-reply-form="${escaparHTML(confId)}">
+            ${respPadre ? `
+              <div class="poll-meta" style="margin-bottom:0.45rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                <span>Respondiendo a <strong>${tieneNombre(respPadre.nombre) ? escaparHTML(respPadre.nombre.trim()) : "Anónimo"}</strong></span>
+                <button type="button" class="mini-btn pink" data-clear-reply-to="${escaparHTML(confId)}">Cancelar</button>
+              </div>
+            ` : ""}
+            <input type="text" name="nombre" placeholder="Tu apodo (opcional)" maxlength="35" />
+            <textarea name="mensaje" placeholder="Escribe una respuesta o consejo..." maxlength="350" required></textarea>
+            <div class="reply-upload">
+              <label class="reply-file-label">
+                Foto
+                <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
+              </label>
+              <span class="reply-file-name" data-reply-file-name>Sin foto</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <button type="submit" class="reply-send">Enviar respuesta</button>
+              <button type="button" class="mini-btn" data-close-reply-form="${escaparHTML(confId)}">Minimizar</button>
+            </div>
+          </form>
+        `;
+
       return `
         <div class="card-actions">
           <div class="reactions-row">
@@ -1021,25 +1068,8 @@
           </div>
         </div>
         <div class="replies-box ${estaAbierto ? "open" : ""}">
-          <form class="reply-form" data-reply-form="${escaparHTML(confId)}">
-            ${respPadre ? `
-              <div class="poll-meta" style="margin-bottom:0.45rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-                <span>Respondiendo a <strong>${tieneNombre(respPadre.nombre) ? escaparHTML(respPadre.nombre.trim()) : "Anónimo"}</strong></span>
-                <button type="button" class="mini-btn pink" data-clear-reply-to="${escaparHTML(confId)}">Cancelar</button>
-              </div>
-            ` : ""}
-            <input type="text" name="nombre" placeholder="Tu apodo (opcional)" maxlength="35" />
-            <textarea name="mensaje" placeholder="Escribe una respuesta o consejo..." maxlength="350" required></textarea>
-            <div class="reply-upload">
-              <label class="reply-file-label">
-                Foto
-                <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
-              </label>
-              <span class="reply-file-name" data-reply-file-name>Sin foto</span>
-            </div>
-            <button type="submit" class="reply-send">Enviar respuesta</button>
-          </form>
-          <div style="margin-top:0.75rem;">
+          ${composerHtml}
+          <div style="margin-top:0.4rem;">
             ${hiloHtml}
           </div>
         </div>
@@ -1330,12 +1360,33 @@
         return;
       }
 
+      const openFormBtn = e.target.closest("[data-open-reply-form]");
+      if (openFormBtn) {
+        const confId = openFormBtn.dataset.openReplyForm;
+        hilosAbiertos[confId] = true;
+        formRespAbierto[confId] = true;
+        marcarConfesionVista(confId);
+        renderizarFeed();
+        feed.querySelector(`[data-reply-form="${confId}"] textarea`)?.focus();
+        return;
+      }
+
+      const closeFormBtn = e.target.closest("[data-close-reply-form]");
+      if (closeFormBtn) {
+        const confId = closeFormBtn.dataset.closeReplyForm;
+        formRespAbierto[confId] = false;
+        delete respondiendoA[confId];
+        renderizarFeed();
+        return;
+      }
+
       const replyToBtn = e.target.closest("[data-reply-to-conf]");
       if (replyToBtn) {
         const confId = replyToBtn.dataset.replyToConf;
         const replyId = replyToBtn.dataset.replyToId;
         respondiendoA[confId] = Number.isNaN(Number(replyId)) ? replyId : Number(replyId);
         hilosAbiertos[confId] = true;
+        formRespAbierto[confId] = true;
         marcarConfesionVista(confId);
         renderizarFeed();
         const formEl = feed.querySelector(`[data-reply-form="${confId}"]`);
@@ -1365,13 +1416,6 @@
           if (conf && esMia(conf)) respuestasNoLeidasEnSesion = 0;
         }
         renderizarFeed();
-        if (seraAbierto) {
-          const formEl = feed.querySelector(`[data-reply-form="${confId}"]`);
-          if (formEl) {
-            formEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            formEl.querySelector("textarea")?.focus();
-          }
-        }
       }
     });
 
@@ -1424,6 +1468,7 @@
       const actual = [...(respuestasPorConf[confId] || []), data];
       respuestasPorConf[confId] = actual;
       delete respondiendoA[confId];
+      formRespAbierto[confId] = false;
       hilosAbiertos[confId] = true;
       marcarConfesionVista(confId);
       renderizarFeed();
