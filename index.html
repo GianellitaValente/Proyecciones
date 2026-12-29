@@ -241,13 +241,41 @@
     }
     .reply-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: #9c828b; margin-bottom: 0.25rem; font-weight: 700; }
     .reply-text { font-size: 0.88rem; color: #5a4a4f; white-space: pre-wrap; word-break: break-word; }
-    .reply-form input, .reply-form textarea { background: #ffffff; margin-bottom: 0.5rem; font-size: 0.88rem; padding: 0.65rem 0.9rem; }
+    .reply-img {
+      display: block;
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-top: 0.45rem;
+      border: 1px solid #f4e1e8;
+    }
+    .reply-upload {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.55rem;
+    }
+    .reply-file-label {
+      background: #fdeef3;
+      color: #df7797;
+      border: 1.5px dashed #f4b6ca;
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .reply-file-name { font-size: 0.76rem; color: #9c828b; }
+    .reply-form input[type="text"], .reply-form textarea { background: #ffffff; margin-bottom: 0.5rem; font-size: 0.88rem; padding: 0.65rem 0.9rem; }
     .reply-form textarea { min-height: 68px; }
     .reply-send {
       background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
       color: #ffffff; border: none; border-radius: 999px; padding: 0.45rem 1.1rem;
       font-size: 0.82rem; font-weight: 700; cursor: pointer;
     }
+    .reply-send:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .empty {
       text-align: center;
@@ -542,15 +570,21 @@
         return `<button type="button" class="react-btn ${activa ? "active" : ""}" data-react-conf="${escaparHTML(confId)}" data-react-key="${escaparHTML(emoji)}">${escaparHTML(emoji)}</button>`;
       }).join("");
 
-      const itemsRespHtml = listaResp.map(rep => `
-        <div class="reply-item">
-          <div class="reply-meta">
-            <span>${tieneNombre(rep.nombre) ? escaparHTML(rep.nombre.trim()) : "Anónimo"}</span>
-            <span>${formatearFecha(rep.creado_en)}</span>
+      const itemsRespHtml = listaResp.map(rep => {
+        const repImg = esUrlSegura(rep.imagen_url)
+          ? `<img class="reply-img" src="${escaparHTML(rep.imagen_url)}" alt="Foto de respuesta" loading="lazy" />`
+          : "";
+        return `
+          <div class="reply-item">
+            <div class="reply-meta">
+              <span>${tieneNombre(rep.nombre) ? escaparHTML(rep.nombre.trim()) : "Anónimo"}</span>
+              <span>${formatearFecha(rep.creado_en)}</span>
+            </div>
+            <div class="reply-text">${escaparHTML(rep.mensaje)}</div>
+            ${repImg}
           </div>
-          <div class="reply-text">${escaparHTML(rep.mensaje)}</div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       return `
         <div class="card-actions">
@@ -572,6 +606,13 @@
           <form class="reply-form" data-reply-form="${escaparHTML(confId)}">
             <input type="text" name="nombre" placeholder="Tu apodo (opcional)" maxlength="35" />
             <textarea name="mensaje" placeholder="Escribe una respuesta o consejo..." maxlength="350" required></textarea>
+            <div class="reply-upload">
+              <label class="reply-file-label">
+                Foto (máx. 2.5 MB)
+                <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
+              </label>
+              <span class="reply-file-name" data-reply-file-name>Sin foto</span>
+            </div>
             <button type="submit" class="reply-send">Enviar respuesta</button>
           </form>
         </div>
@@ -647,6 +688,31 @@
       pickersAbiertos[confId] = false;
       renderizarFeed();
     }
+
+    feed.addEventListener("change", (e) => {
+      const input = e.target.closest(".reply-form input[type='file']");
+      if (!input) return;
+      const labelSpan = input.closest(".reply-form")?.querySelector("[data-reply-file-name]");
+      const file = input.files && input.files[0];
+      if (!file) {
+        if (labelSpan) labelSpan.textContent = "Sin foto";
+        return;
+      }
+      if (!TIPOS_PERMITIDOS.includes(file.type)) {
+        input.value = "";
+        setStatus("Solo se admiten JPG, PNG, WEBP o GIF en respuestas.", true);
+        if (labelSpan) labelSpan.textContent = "Sin foto";
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        input.value = "";
+        setStatus("La foto de respuesta supera los 2.5 MB.", true);
+        if (labelSpan) labelSpan.textContent = "Sin foto";
+        return;
+      }
+      setStatus("");
+      if (labelSpan) labelSpan.textContent = file.name;
+    });
 
     feed.addEventListener("click", async (e) => {
       const voteBtn = e.target.closest("[data-vote-conf]");
@@ -725,18 +791,40 @@
       const mensaje = rForm.elements.mensaje.value.trim();
       if (!mensaje) return;
 
+      const fileInput = rForm.elements.imagen;
+      const archivoResp = fileInput && fileInput.files ? fileInput.files[0] : null;
+      let imagenUrl = null;
+
       const btn = rForm.querySelector("button[type='submit']");
       btn.disabled = true;
 
+      if (archivoResp) {
+        setStatus("Optimizando y subiendo foto de respuesta...");
+        try {
+          imagenUrl = await subirImagen(archivoResp);
+        } catch (err) {
+          console.error("Reply upload error:", err);
+          btn.disabled = false;
+          setStatus("No se pudo subir la foto de la respuesta.", true);
+          return;
+        }
+      }
+
       const { data, error } = await db
         .from("respuestas_confesion")
-        .insert([{ confesion_id: Number.isNaN(Number(confId)) ? confId : Number(confId), nombre: nombre || null, mensaje }])
+        .insert([{
+          confesion_id: Number.isNaN(Number(confId)) ? confId : Number(confId),
+          nombre: nombre || null,
+          mensaje,
+          imagen_url: imagenUrl
+        }])
         .select("*")
         .single();
 
       btn.disabled = false;
       if (error) { console.error("Reply error:", error); setStatus("No se pudo enviar la respuesta.", true); return; }
 
+      setStatus("Respuesta publicada.");
       respuestasPorConf[confId] = [...(respuestasPorConf[confId] || []), data];
       hilosAbiertos[confId] = true;
       renderizarFeed();
