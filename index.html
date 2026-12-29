@@ -1149,11 +1149,26 @@
       }
     }
 
+
+    const FRASES_CHISME = [
+      (link) => `omg mira esto, no lo vas a creer 😭👉 ${link}`,
+      (link) => `alerta de chisme!! entra ya antes de que lo borren 👀 ${link}`,
+      (link) => `perdon pero tengo que mostrar esto, qué locura 💀 ${link}`,
+      (link) => `ok esto se salió de control... mira el enlace 🫣 ${link}`,
+      (link) => `necesito segunda opinión YA, mira esta confesión 😭 ${link}`
+    ];
+
+    function construirTextoCompartir(link) {
+      const idx = Math.floor(Math.random() * FRASES_CHISME.length);
+      return FRASES_CHISME[idx](link);
+    }
+
     const shareModal = document.getElementById("shareModal");
     document.getElementById("btnCloseShareModal").addEventListener("click", () => shareModal.classList.remove("open"));
     document.getElementById("btnCopyShareLink").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(shareCardLink); setStatus("Enlace copiado."); }
-      catch { setStatus(`Enlace: ${shareCardLink}`); }
+      const texto = construirTextoCompartir(shareCardLink);
+      try { await navigator.clipboard.writeText(texto); setStatus("Chisme + enlace copiados."); }
+      catch { setStatus(texto); }
     });
     document.getElementById("btnDownloadShareCard").addEventListener("click", () => {
       if (!shareCardDataUrl) return;
@@ -1193,8 +1208,9 @@
 
     document.getElementById("btnFallbackCopyImg").addEventListener("click", copiarImagenTarjeta);
     document.getElementById("btnFallbackCopyLink").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(shareCardLink); setStatus("Link copiado."); }
-      catch { setStatus(`Enlace: ${shareCardLink}`); }
+      const texto = construirTextoCompartir(shareCardLink);
+      try { await navigator.clipboard.writeText(texto); setStatus("Chisme + link copiados."); }
+      catch { setStatus(texto); }
     });
 
     document.getElementById("btnShareNative").addEventListener("click", async () => {
@@ -1202,9 +1218,10 @@
       try {
         const blob = await obtenerBlobTarjeta();
         const file = new File([blob], "confesion-card.png", { type: "image/png" });
+        const textoChisme = construirTextoCompartir(shareCardLink);
         const payloadMixto = {
           title: "Muro de confesiones",
-          text: `Mira esta confesión: ${shareCardLink}`,
+          text: textoChisme,
           url: shareCardLink,
           files: [file]
         };
