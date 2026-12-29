@@ -69,10 +69,11 @@
       border-radius: 20px;
       padding: 0.85rem 1.1rem;
       font-size: 0.95rem;
-      margin-bottom: 0.85rem;
+      margin-bottom: 0.5rem;
       outline: none;
       transition: all 0.2s ease;
     }
+    input[type="text"] { margin-bottom: 0.85rem; }
     input[type="text"]::placeholder, textarea::placeholder { color: #b99ea7; }
     input[type="text"]:focus, textarea:focus {
       background: #ffffff;
@@ -80,6 +81,14 @@
       box-shadow: 0 0 0 4px rgba(244, 164, 190, 0.2);
     }
     textarea { resize: vertical; min-height: 100px; }
+
+    .meta-row {
+      display: flex;
+      justify-content: flex-end;
+      font-size: 0.78rem;
+      color: #b79da6;
+      margin-bottom: 0.75rem;
+    }
 
     .upload-row {
       display: flex;
@@ -163,13 +172,16 @@
     .status { font-size: 0.86rem; color: #9ab366; font-weight: 600; }
     .status.error { color: #d65d82; }
 
-    .filters {
+    .toolbar {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 0.55rem;
       margin-bottom: 1.2rem;
       flex-wrap: wrap;
     }
-    .filter-btn {
+    .filters { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+    .filter-btn, .refresh-btn {
       background: #ffffff;
       color: #9c828b;
       border: 1.5px solid #f4dde5;
@@ -181,7 +193,7 @@
       box-shadow: 0 4px 12px rgba(234, 168, 190, 0.1);
       transition: all 0.2s ease;
     }
-    .filter-btn:hover {
+    .filter-btn:hover, .refresh-btn:hover {
       border-color: #f4b6ca;
       color: #e37e9e;
       transform: translateY(-1px);
@@ -191,6 +203,11 @@
       color: #ffffff;
       border-color: transparent;
       box-shadow: 0 6px 14px rgba(244, 147, 178, 0.32);
+    }
+    .refresh-btn {
+      background: #f1f6e4;
+      border-color: #dce9c2;
+      color: #7c9749;
     }
 
     .feed { display: flex; flex-direction: column; gap: 1rem; }
@@ -263,6 +280,7 @@
     <form id="confesionForm">
       <input type="text" id="nombre" placeholder="Tu nombre o apodo (opcional)" maxlength="40" />
       <textarea id="mensaje" placeholder="Escribe tu confesión aquí..." maxlength="500" required></textarea>
+      <div class="meta-row"><span id="charCount">0 / 500</span></div>
 
       <div class="upload-row">
         <label class="file-label" for="imagen">Añadir imagen (máx. 2.5 MB)</label>
@@ -281,10 +299,13 @@
       </div>
     </form>
 
-    <div class="filters" role="group" aria-label="Filtrar confesiones">
-      <button type="button" class="filter-btn active" data-filter="all">Todas</button>
-      <button type="button" class="filter-btn" data-filter="named">Con nombre</button>
-      <button type="button" class="filter-btn" data-filter="anon">Anónimas</button>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrar confesiones">
+        <button type="button" class="filter-btn active" data-filter="all">Todas</button>
+        <button type="button" class="filter-btn" data-filter="named">Con nombre</button>
+        <button type="button" class="filter-btn" data-filter="anon">Anónimas</button>
+      </div>
+      <button type="button" class="refresh-btn" id="btnRefrescar">Actualizar</button>
     </div>
 
     <div class="feed" id="feed">
@@ -305,6 +326,9 @@
     const feed = document.getElementById("feed");
     const statusEl = document.getElementById("status");
     const btnEnviar = document.getElementById("btnEnviar");
+    const btnRefrescar = document.getElementById("btnRefrescar");
+    const mensajeEl = document.getElementById("mensaje");
+    const charCountEl = document.getElementById("charCount");
     const inputImg = document.getElementById("imagen");
     const fileNameEl = document.getElementById("fileName");
     const btnQuitarImg = document.getElementById("btnQuitarImg");
@@ -314,6 +338,11 @@
     let confesionesCache = [];
     let filtroActual = "all";
     let archivoSeleccionado = null;
+    let previewUrlActual = null;
+
+    mensajeEl.addEventListener("input", () => {
+      charCountEl.textContent = `${mensajeEl.value.length} / 500`;
+    });
 
     function setStatus(texto, esError = false) {
       statusEl.textContent = texto;
@@ -327,6 +356,10 @@
       btnQuitarImg.classList.remove("visible");
       previewBox.classList.remove("visible");
       previewImg.removeAttribute("src");
+      if (previewUrlActual) {
+        URL.revokeObjectURL(previewUrlActual);
+        previewUrlActual = null;
+      }
     }
 
     inputImg.addEventListener("change", () => {
@@ -346,10 +379,12 @@
         return;
       }
 
+      if (previewUrlActual) URL.revokeObjectURL(previewUrlActual);
       archivoSeleccionado = file;
+      previewUrlActual = URL.createObjectURL(file);
       fileNameEl.textContent = file.name;
       btnQuitarImg.classList.add("visible");
-      previewImg.src = URL.createObjectURL(file);
+      previewImg.src = previewUrlActual;
       previewBox.classList.add("visible");
       setStatus("");
     });
@@ -436,13 +471,57 @@
       });
     });
 
+    btnRefrescar.addEventListener("click", async () => {
+      btnRefrescar.disabled = true;
+      await cargarConfesiones();
+      btnRefrescar.disabled = false;
+    });
+
+    async function comprimirImagen(file) {
+      if (file.type === "image/gif") return file;
+
+      try {
+        const bitmap = await createImageBitmap(file);
+        const maxLado = 1200;
+        const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
+        const ancho = Math.max(1, Math.round(bitmap.width * escala));
+        const alto = Math.max(1, Math.round(bitmap.height * escala));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = ancho;
+        canvas.height = alto;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0, ancho, alto);
+        bitmap.close();
+
+        return await new Promise((resolve) => {
+          canvas.toBlob(
+            (blob) => {
+              if (!blob || blob.size >= file.size) {
+                resolve(file);
+                return;
+              }
+              resolve(new File([blob], "confesion.webp", { type: "image/webp" }));
+            },
+            "image/webp",
+            0.78
+          );
+        });
+      } catch {
+        return file;
+      }
+    }
+
     async function subirImagen(file) {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const lista = await comprimirImagen(file);
+      const ext = lista.type === "image/webp"
+        ? "webp"
+        : (file.name.split(".").pop()?.toLowerCase() || "jpg");
       const ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
       const { error: uploadError } = await db.storage
         .from(BUCKET)
-        .upload(ruta, file, { contentType: file.type, upsert: false });
+        .upload(ruta, lista, { contentType: lista.type, upsert: false });
 
       if (uploadError) throw uploadError;
 
@@ -453,11 +532,11 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const nombre = document.getElementById("nombre").value.trim();
-      const mensaje = document.getElementById("mensaje").value.trim();
+      const mensaje = mensajeEl.value.trim();
       if (!mensaje) return;
 
       btnEnviar.disabled = true;
-      setStatus(archivoSeleccionado ? "Subiendo imagen..." : "Publicando...");
+      setStatus(archivoSeleccionado ? "Optimizando y subiendo imagen..." : "Publicando...");
 
       let imagenUrl = null;
       if (archivoSeleccionado) {
@@ -485,6 +564,7 @@
       }
 
       form.reset();
+      charCountEl.textContent = "0 / 500";
       limpiarImagen();
       setStatus("¡Confesión publicada!");
       cargarConfesiones();
