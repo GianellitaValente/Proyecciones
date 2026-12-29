@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confesiones</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f1117; color: #e6e8f0; min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: 0.3rem; color: #c4b5fd; }
+    p.sub { color: #94a3b8; margin-bottom: 1.5rem; font-size: 0.95rem; }
+
+    form { background: #181b25; border: 1px solid #262b3b; border-radius: 14px; padding: 1.2rem; margin-bottom: 2rem; }
+    input, textarea {
+      width: 100%; background: #0f1117; border: 1px solid #2e3447; color: #e6e8f0;
+      border-radius: 10px; padding: 0.75rem; font-size: 0.95rem; margin-bottom: 0.8rem; outline: none;
+    }
+    input:focus, textarea:focus { border-color: #8b5cf6; }
+    textarea { resize: vertical; min-height: 95px; }
+    button {
+      background: #7c3aed; color: #fff; border: none; border-radius: 10px;
+      padding: 0.75rem 1.3rem; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: #6d28d9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status { font-size: 0.85rem; margin-top: 0.6rem; color: #94a3b8; }
+
+    .feed { display: flex; flex-direction: column; gap: 1rem; }
+    .card {
+      background: #181b25; border: 1px solid #262b3b; border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .author { font-weight: 600; color: #93c5fd; font-size: 0.95rem; }
+    .date { font-size: 0.78rem; color: #64748b; }
+    .msg { line-height: 1.5; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; }
+    .empty { text-align: center; color: #64748b; padding: 2rem 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Muro de confesiones</h1>
+    <p class="sub">Escribe lo que quieras. El nombre es opcional y no necesitas cuenta.</p>
+
+    <form id="confesionForm">
+      <input type="text" id="nombre" placeholder="Tu nombre o apodo (opcional)" maxlength="40" />
+      <textarea id="mensaje" placeholder="Escribe tu confesión aquí..." maxlength="500" required></textarea>
+      <button type="submit" id="btnEnviar">Publicar</button>
+      <div class="status" id="status"></div>
+    </form>
+
+    <div class="feed" id="feed">
+      <div class="empty">Cargando confesiones...</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // REEMPLAZA ESTOS DOS VALORES CON LOS DE TU PROYECTO EN SUPABASE
+    const SUPABASE_URL = "https://mhipllnqbhjranigbipv.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_8d64xbmH871inu5A7W7FHQ_ZPwQzr79";
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const form = document.getElementById("confesionForm");
+    const feed = document.getElementById("feed");
+    const statusEl = document.getElementById("status");
+    const btnEnviar = document.getElementById("btnEnviar");
+
+    function escaparHTML(texto) {
+      const div = document.createElement("div");
+      div.textContent = texto;
+      return div.innerHTML;
+    }
+
+    function formatearFecha(iso) {
+      return new Date(iso).toLocaleString("es-PE", {
+        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    async function cargarConfesiones() {
+      const { data, error } = await db
+        .from("confesiones")
+        .select("*")
+        .order("creado_en", { ascending: false });
+
+      if (error) {
+        feed.innerHTML = `<div class="empty">Error al cargar las confesiones.</div>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        feed.innerHTML = `<div class="empty">Aún no hay confesiones. ¡Sé el primero en escribir!</div>`;
+        return;
+      }
+
+      feed.innerHTML = data.map(item => `
+        <article class="card">
+          <div class="card-header">
+            <span class="author">${item.nombre ? escaparHTML(item.nombre) : "Anónimo"}</span>
+            <span class="date">${formatearFecha(item.creado_en)}</span>
+          </div>
+          <div class="msg">${escaparHTML(item.mensaje)}</div>
+        </article>
+      `).join("");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nombre = document.getElementById("nombre").value.trim();
+      const mensaje = document.getElementById("mensaje").value.trim();
+      if (!mensaje) return;
+
+      btnEnviar.disabled = true;
+      statusEl.textContent = "Publicando...";
+
+      const { error } = await db
+        .from("confesiones")
+        .insert([{ nombre: nombre || null, mensaje }]);
+
+      btnEnviar.disabled = false;
+
+      if (error) {
+        statusEl.textContent = "No se pudo publicar. Revisa tu conexión o los datos de Supabase.";
+        return;
+      }
+
+      form.reset();
+      statusEl.textContent = "¡Confesión publicada!";
+      cargarConfesiones();
+    });
+
+    cargarConfesiones();
+  </script>
+</body>
+</html>
