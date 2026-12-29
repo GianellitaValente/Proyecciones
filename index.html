@@ -229,6 +229,39 @@
       color: #d46588;
     }
     .swipe-hint { font-size: 0.74rem; color: #b79da6; font-weight: 600; }
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
+      border-top: 1px dashed #f3dae3;
+      flex-wrap: wrap;
+    }
+    .sort-group { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+    .sort-label { font-size: 0.74rem; font-weight: 700; color: #9c828b; margin-right: 0.15rem; }
+    .sort-btn, .pop-toggle {
+      background: #fcf6f8;
+      color: #8f747d;
+      border: 1.5px solid #f3dae3;
+      border-radius: 999px;
+      padding: 0.28rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sort-btn.active {
+      background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .pop-toggle.active {
+      background: #f1f6e4;
+      border-color: #9bb866;
+      color: #6b853c;
+    }
 
     .feed { display: flex; flex-direction: column; gap: 1rem; }
     .card {
@@ -256,6 +289,15 @@
       border-radius: 999px;
       background: #f1f6e4;
       color: #6f8a3e;
+    }
+    .pop-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: #fff3f7;
+      border: 1px solid #f4b6ca;
+      color: #c85c80;
     }
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg { line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; color: #5a4a4f; padding: 0.15rem 0.2rem; }
@@ -614,13 +656,21 @@
         <div class="filters" id="mainFilters" role="group" aria-label="Secciones del muro">
           <button type="button" class="filter-btn active" data-mode="wall">Muro</button>
           <button type="button" class="filter-btn" data-mode="polls">Encuestas</button>
-          <button type="button" class="filter-btn" data-mode="mine" id="btnFilterMine">Mías</button>
+          <button type="button" class="filter-btn" data-mode="mine" id="btnFilterMine">Mis confesiones</button>
         </div>
         <button type="button" class="refresh-btn" id="btnRefrescar">Actualizar</button>
       </div>
       <div class="subfilters visible" id="subfiltersBar">
         <div class="sub-pills" id="subpillsWrap"></div>
-        <span class="swipe-hint" id="swipeHint">Desliza para cambiar</span>
+        <span class="swipe-hint" id="swipeHint">Desliza o usa ←/→</span>
+      </div>
+      <div class="sort-bar" id="sortBar" aria-label="Ordenar y popularidad">
+        <div class="sort-group">
+          <span class="sort-label">Orden:</span>
+          <button type="button" class="sort-btn active" data-order="recent">Más recientes</button>
+          <button type="button" class="sort-btn" data-order="oldest">Más antiguas</button>
+        </div>
+        <button type="button" class="pop-toggle" id="btnPopToggle" aria-pressed="false">★ Más populares</button>
       </div>
     </section>
 
@@ -680,7 +730,10 @@
     let confetiDisparado = {};
     let modoActual = "wall"; // "wall" | "polls" | "mine"
     let subFiltroMuro = "all"; // "all" | "anon" | "named"
-    let subFiltroEncuestas = "active"; // "active" | "closed" | "all"
+    let subFiltroEncuestas = "all"; // "all" | "active" | "closed"
+    let subFiltroMias = "all"; // "all" | "anon" | "named"
+    let ordenTiempo = "recent"; // "recent" | "oldest"
+    let soloPopulares = false; // independent toggle
     let archivoSeleccionado = null;
     let previewUrlActual = null;
     let imgObserver = null;
@@ -771,7 +824,7 @@
 
     function actualizarContadorMias() {
       const total = confesionesCache.filter(esMia).length;
-      btnFilterMine.textContent = total > 0 ? `Mías (${total})` : "Mías";
+      btnFilterMine.textContent = total > 0 ? `Mis confesiones (${total})` : "Mis confesiones";
     }
 
     function calcularNoLeidasMias() {
@@ -1183,22 +1236,49 @@
       const votosLocales = leerMapaLocal("muro_votos_emitidos");
       const reaccionesLocales = leerMapaLocal("muro_reacciones_emitidas");
 
-      const filtradas = confesionesCache.filter(item => {
-        if (modoActual === "mine") return esMia(item);
-        if (modoActual === "polls") {
-          const estado = evaluarEstadoEncuesta(item);
-          if (!estado.esEncuesta) return false;
-          if (subFiltroEncuestas === "active") return !estado.cerrada;
-          if (subFiltroEncuestas === "closed") return estado.cerrada;
+      const puntuacionPopularidad = (item) => {
+        const rx = item.reacciones && typeof item.reacciones === "object"
+          ? Object.values(item.reacciones).reduce((a, b) => a + (Number(b) || 0), 0)
+          : 0;
+        const rep = (respuestasPorConf[String(item.id)] || []).length;
+        return rx + rep;
+      };
+
+      const filtradas = confesionesCache
+        .filter(item => {
+          if (modoActual === "mine") {
+            if (!esMia(item)) return false;
+            if (subFiltroMias === "named") return tieneNombre(item.nombre);
+            if (subFiltroMias === "anon") return !tieneNombre(item.nombre);
+            return true;
+          }
+          if (modoActual === "polls") {
+            const estado = evaluarEstadoEncuesta(item);
+            if (!estado.esEncuesta) return false;
+            if (subFiltroEncuestas === "active") return !estado.cerrada;
+            if (subFiltroEncuestas === "closed") return estado.cerrada;
+            return true;
+          }
+          if (subFiltroMuro === "named") return tieneNombre(item.nombre);
+          if (subFiltroMuro === "anon") return !tieneNombre(item.nombre);
           return true;
-        }
-        if (subFiltroMuro === "named") return tieneNombre(item.nombre);
-        if (subFiltroMuro === "anon") return !tieneNombre(item.nombre);
-        return true;
-      });
+        })
+        .filter(item => !soloPopulares || puntuacionPopularidad(item) > 0)
+        .sort((a, b) => {
+          if (soloPopulares) {
+            const diffPop = puntuacionPopularidad(b) - puntuacionPopularidad(a);
+            if (diffPop !== 0) return diffPop;
+          }
+          const ta = new Date(a.creado_en).getTime();
+          const tb = new Date(b.creado_en).getTime();
+          return ordenTiempo === "oldest" ? ta - tb : tb - ta;
+        });
 
       if (filtradas.length === 0) {
         const msg =
+          soloPopulares ? "No hay confesiones con reacciones o respuestas en este filtro." :
+          modoActual === "mine" && subFiltroMias === "named" ? "No tienes confesiones con nombre guardadas." :
+          modoActual === "mine" && subFiltroMias === "anon" ? "No tienes confesiones anónimas guardadas." :
           modoActual === "mine" ? "No tienes confesiones guardadas en este navegador." :
           modoActual === "polls" && subFiltroEncuestas === "active" ? "No hay encuestas activas en este momento." :
           modoActual === "polls" && subFiltroEncuestas === "closed" ? "Aún no hay encuestas finalizadas." :
@@ -1213,6 +1293,14 @@
       feed.innerHTML = filtradas.map(item => {
         const conNombre = tieneNombre(item.nombre);
         const soyAutor = esMia(item);
+        const rxTotal = item.reacciones && typeof item.reacciones === "object"
+          ? Object.values(item.reacciones).reduce((a, b) => a + (Number(b) || 0), 0)
+          : 0;
+        const repTotal = (respuestasPorConf[String(item.id)] || []).length;
+        const popTotal = rxTotal + repTotal;
+        const popBadgeHtml = soloPopulares
+          ? `<span class="pop-badge" title="${rxTotal} reacciones · ${repTotal} respuestas">★ ${popTotal} (${rxTotal}·${repTotal})</span>`
+          : "";
         const imgHtml = esUrlSegura(item.imagen_url)
           ? `<div class="img-placeholder" data-lazy-img="${escaparHTML(item.imagen_url)}" data-lazy-alt="Imagen adjunta">Cargando foto al bajar...</div>`
           : "";
@@ -1222,6 +1310,7 @@
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
                 ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
+                ${popBadgeHtml}
               </div>
               <div class="card-header-right">
                 <span class="date">${formatearFecha(item.creado_en)}</span>
@@ -1612,15 +1701,20 @@
     const subpillsWrap = document.getElementById("subpillsWrap");
     const swipeHintEl = document.getElementById("swipeHint");
 
+    const btnPopToggle = document.getElementById("btnPopToggle");
+
+    function renderSortBar() {
+      document.querySelectorAll("#sortBar .sort-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.order === ordenTiempo);
+      });
+      btnPopToggle.classList.toggle("active", soloPopulares);
+      btnPopToggle.setAttribute("aria-pressed", String(soloPopulares));
+    }
+
     function renderSubfilters() {
       document.querySelectorAll("#mainFilters .filter-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.mode === modoActual);
       });
-
-      if (modoActual === "mine") {
-        subfiltersBar.classList.remove("visible");
-        return;
-      }
 
       subfiltersBar.classList.add("visible");
       if (modoActual === "wall") {
@@ -1633,17 +1727,28 @@
           `<button type="button" class="sub-btn ${subFiltroMuro === o.id ? "active" : ""}" data-sub="wall" data-val="${o.id}">${o.label}</button>`
         ).join("");
         swipeHintEl.textContent = "Desliza o usa ←/→";
-      } else {
+      } else if (modoActual === "polls") {
         const opts = [
+          { id: "all", label: "Todas" },
           { id: "active", label: "Activas" },
-          { id: "closed", label: "Finalizadas" },
-          { id: "all", label: "Todas" }
+          { id: "closed", label: "Finalizadas" }
         ];
         subpillsWrap.innerHTML = opts.map(o =>
           `<button type="button" class="sub-btn ${subFiltroEncuestas === o.id ? "active" : ""}" data-sub="polls" data-val="${o.id}">${o.label}</button>`
         ).join("");
-        swipeHintEl.textContent = "Activas / Finalizadas";
+        swipeHintEl.textContent = "Todas / Activas / Finalizadas";
+      } else {
+        const opts = [
+          { id: "all", label: "Todas" },
+          { id: "anon", label: "Anónimas" },
+          { id: "named", label: "Con nombre" }
+        ];
+        subpillsWrap.innerHTML = opts.map(o =>
+          `<button type="button" class="sub-btn ${subFiltroMias === o.id ? "active" : ""}" data-sub="mine" data-val="${o.id}">${o.label}</button>`
+        ).join("");
+        swipeHintEl.textContent = "Tus confesiones";
       }
+      renderSortBar();
     }
 
     function setModo(nuevoModo) {
@@ -1662,7 +1767,22 @@
       if (!btn) return;
       if (btn.dataset.sub === "wall") subFiltroMuro = btn.dataset.val;
       if (btn.dataset.sub === "polls") subFiltroEncuestas = btn.dataset.val;
+      if (btn.dataset.sub === "mine") subFiltroMias = btn.dataset.val;
       renderSubfilters();
+      renderizarFeed();
+    });
+
+    document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ordenTiempo = btn.dataset.order;
+        renderSortBar();
+        renderizarFeed();
+      });
+    });
+
+    btnPopToggle.addEventListener("click", () => {
+      soloPopulares = !soloPopulares;
+      renderSortBar();
       renderizarFeed();
     });
 
@@ -1671,15 +1791,17 @@
         const orden = ["all", "anon", "named"];
         const idx = orden.indexOf(subFiltroMuro);
         subFiltroMuro = orden[(idx + dir + orden.length) % orden.length];
-        renderSubfilters();
-        renderizarFeed();
       } else if (modoActual === "polls") {
-        const orden = ["active", "closed", "all"];
+        const orden = ["all", "active", "closed"];
         const idx = orden.indexOf(subFiltroEncuestas);
         subFiltroEncuestas = orden[(idx + dir + orden.length) % orden.length];
-        renderSubfilters();
-        renderizarFeed();
+      } else {
+        const orden = ["all", "anon", "named"];
+        const idx = orden.indexOf(subFiltroMias);
+        subFiltroMias = orden[(idx + dir + orden.length) % orden.length];
       }
+      renderSubfilters();
+      renderizarFeed();
     }
 
     let touchStartX = 0;
