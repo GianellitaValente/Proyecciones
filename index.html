@@ -164,20 +164,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.55rem;
-      flex-wrap: nowrap;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
     .filters {
       display: flex;
       gap: 0.45rem;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+      flex-wrap: wrap;
+      align-items: center;
       touch-action: pan-x pan-y;
-      padding-bottom: 2px;
     }
-    .filters::-webkit-scrollbar { display: none; }
     .filter-btn, .refresh-btn {
       flex-shrink: 0;
       white-space: nowrap;
@@ -185,11 +181,20 @@
       color: #9c828b;
       border: 1.5px solid #f4dde5;
       border-radius: 999px;
-      padding: 0.46rem 1rem;
-      font-size: 0.85rem;
+      padding: 0.44rem 0.92rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.18s ease;
+    }
+    @media (max-width: 520px) {
+      .nav-filters { padding: 0.6rem 0.7rem; border-radius: 20px; }
+      .toolbar { gap: 0.42rem; }
+      .filters { gap: 0.36rem; flex: 1 1 auto; }
+      .filter-btn, .refresh-btn { padding: 0.38rem 0.72rem; font-size: 0.79rem; }
+      .refresh-btn { margin-left: auto; }
+      .sub-btn { padding: 0.28rem 0.68rem; font-size: 0.76rem; }
+      .sort-btn, .pop-toggle { padding: 0.26rem 0.65rem; font-size: 0.75rem; }
     }
     .filter-btn:hover, .refresh-btn:hover { border-color: #f4b6ca; color: #e37e9e; transform: translateY(-1px); }
     .filter-btn.active {
@@ -228,7 +233,6 @@
       border-color: #f493b2;
       color: #d46588;
     }
-    .swipe-hint { font-size: 0.74rem; color: #b79da6; font-weight: 600; }
     .sort-bar {
       display: flex;
       align-items: center;
@@ -662,7 +666,6 @@
       </div>
       <div class="subfilters visible" id="subfiltersBar">
         <div class="sub-pills" id="subpillsWrap"></div>
-        <span class="swipe-hint" id="swipeHint">Desliza o usa ←/→</span>
       </div>
       <div class="sort-bar" id="sortBar" aria-label="Ordenar y popularidad">
         <div class="sort-group">
@@ -1699,7 +1702,6 @@
     const navFiltersEl = document.getElementById("navFilters");
     const subfiltersBar = document.getElementById("subfiltersBar");
     const subpillsWrap = document.getElementById("subpillsWrap");
-    const swipeHintEl = document.getElementById("swipeHint");
 
     const btnPopToggle = document.getElementById("btnPopToggle");
 
@@ -1726,7 +1728,6 @@
         subpillsWrap.innerHTML = opts.map(o =>
           `<button type="button" class="sub-btn ${subFiltroMuro === o.id ? "active" : ""}" data-sub="wall" data-val="${o.id}">${o.label}</button>`
         ).join("");
-        swipeHintEl.textContent = "Desliza o usa ←/→";
       } else if (modoActual === "polls") {
         const opts = [
           { id: "all", label: "Todas" },
@@ -1736,7 +1737,6 @@
         subpillsWrap.innerHTML = opts.map(o =>
           `<button type="button" class="sub-btn ${subFiltroEncuestas === o.id ? "active" : ""}" data-sub="polls" data-val="${o.id}">${o.label}</button>`
         ).join("");
-        swipeHintEl.textContent = "Todas / Activas / Finalizadas";
       } else {
         const opts = [
           { id: "all", label: "Todas" },
@@ -1746,7 +1746,6 @@
         subpillsWrap.innerHTML = opts.map(o =>
           `<button type="button" class="sub-btn ${subFiltroMias === o.id ? "active" : ""}" data-sub="mine" data-val="${o.id}">${o.label}</button>`
         ).join("");
-        swipeHintEl.textContent = "Tus confesiones";
       }
       renderSortBar();
     }
