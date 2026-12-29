@@ -529,6 +529,7 @@
     let respuestasPorConf = {};
     let hilosAbiertos = {};
     let pickersAbiertos = {};
+    let respondiendoA = {};
     let videosActivos = {};
     let filtroActual = "all";
     let archivoSeleccionado = null;
@@ -846,21 +847,31 @@
         return `<button type="button" class="react-btn ${activa ? "active" : ""}" data-react-conf="${escaparHTML(confId)}" data-react-key="${escaparHTML(emoji)}">${escaparHTML(emoji)}</button>`;
       }).join("");
 
-      const itemsRespHtml = listaResp.map(rep => {
-        const repImg = esUrlSegura(rep.imagen_url)
-          ? `<div class="img-placeholder" style="min-height:110px;" data-lazy-img="${escaparHTML(rep.imagen_url)}" data-lazy-alt="Foto de respuesta">Foto...</div>`
-          : "";
-        return `
-          <div class="reply-item">
-            <div class="reply-meta">
-              <span>${tieneNombre(rep.nombre) ? escaparHTML(rep.nombre.trim()) : "Anónimo"}</span>
-              <span>${formatearFecha(rep.creado_en)}</span>
+      const padreId = respondiendoA[confId] || null;
+      const respPadre = padreId ? listaResp.find(r => String(r.id) === String(padreId)) : null;
+
+      const renderHilo = (parentId = null, nivel = 0) => {
+        const hijos = listaResp.filter(r => (r.parent_id ?? null) === parentId);
+        return hijos.map(rep => {
+          const repImg = esUrlSegura(rep.imagen_url)
+            ? `<div class="img-placeholder" style="min-height:110px;" data-lazy-img="${escaparHTML(rep.imagen_url)}" data-lazy-alt="Foto de respuesta">Foto...</div>`
+            : "";
+          return `
+            <div class="reply-item" style="margin-left:${Math.min(nivel, 3) * 14}px;">
+              <div class="reply-meta">
+                <span>${tieneNombre(rep.nombre) ? escaparHTML(rep.nombre.trim()) : "Anónimo"}</span>
+                <span>${formatearFecha(rep.creado_en)}</span>
+              </div>
+              <div class="reply-text">${escaparHTML(rep.mensaje)}</div>
+              ${repImg}
+              <button type="button" class="mini-btn" style="margin-top:0.4rem;" data-reply-to-conf="${escaparHTML(confId)}" data-reply-to-id="${escaparHTML(String(rep.id))}">Responder</button>
             </div>
-            <div class="reply-text">${escaparHTML(rep.mensaje)}</div>
-            ${repImg}
-          </div>
-        `;
-      }).join("");
+            ${renderHilo(rep.id, nivel + 1)}
+          `;
+        }).join("");
+      };
+
+      const hiloHtml = renderHilo(null, 0) || `<div class="poll-meta">Aún no hay respuestas.</div>`;
 
       return `
         <div class="card-actions">
@@ -886,8 +897,13 @@
           </div>
         </div>
         <div class="replies-box ${estaAbierto ? "open" : ""}">
-          ${itemsRespHtml || `<div class="poll-meta" style="margin-bottom:0.6rem;">Aún no hay respuestas.</div>`}
           <form class="reply-form" data-reply-form="${escaparHTML(confId)}">
+            ${respPadre ? `
+              <div class="poll-meta" style="margin-bottom:0.45rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                <span>Respondiendo a <strong>${tieneNombre(respPadre.nombre) ? escaparHTML(respPadre.nombre.trim()) : "Anónimo"}</strong></span>
+                <button type="button" class="mini-btn pink" data-clear-reply-to="${escaparHTML(confId)}">Cancelar</button>
+              </div>
+            ` : ""}
             <input type="text" name="nombre" placeholder="Tu apodo (opcional)" maxlength="35" />
             <textarea name="mensaje" placeholder="Escribe una respuesta o consejo..." maxlength="350" required></textarea>
             <div class="reply-upload">
@@ -899,6 +915,9 @@
             </div>
             <button type="submit" class="reply-send">Enviar respuesta</button>
           </form>
+          <div style="margin-top:0.75rem;">
+            ${hiloHtml}
+          </div>
         </div>
       `;
     }
@@ -1170,6 +1189,30 @@
         return;
       }
 
+      const replyToBtn = e.target.closest("[data-reply-to-conf]");
+      if (replyToBtn) {
+        const confId = replyToBtn.dataset.replyToConf;
+        const replyId = replyToBtn.dataset.replyToId;
+        respondiendoA[confId] = Number.isNaN(Number(replyId)) ? replyId : Number(replyId);
+        hilosAbiertos[confId] = true;
+        marcarConfesionVista(confId);
+        renderizarFeed();
+        const formEl = feed.querySelector(`[data-reply-form="${confId}"]`);
+        if (formEl) {
+          formEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          formEl.querySelector("textarea")?.focus();
+        }
+        return;
+      }
+
+      const clearReplyToBtn = e.target.closest("[data-clear-reply-to]");
+      if (clearReplyToBtn) {
+        const confId = clearReplyToBtn.dataset.clearReplyTo;
+        delete respondiendoA[confId];
+        renderizarFeed();
+        return;
+      }
+
       const toggleBtn = e.target.closest("[data-toggle-reply]");
       if (toggleBtn) {
         const confId = toggleBtn.dataset.toggleReply;
@@ -1181,6 +1224,13 @@
           if (conf && esMia(conf)) respuestasNoLeidasEnSesion = 0;
         }
         renderizarFeed();
+        if (seraAbierto) {
+          const formEl = feed.querySelector(`[data-reply-form="${confId}"]`);
+          if (formEl) {
+            formEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            formEl.querySelector("textarea")?.focus();
+          }
+        }
       }
     });
 
@@ -1213,10 +1263,12 @@
         }
       }
 
+      const parentId = respondiendoA[confId] ?? null;
       const { data, error } = await db
         .from("respuestas_confesion")
         .insert([{
           confesion_id: Number.isNaN(Number(confId)) ? confId : Number(confId),
+          parent_id: parentId,
           nombre: nombre || null,
           mensaje,
           imagen_url: imagenUrl
@@ -1230,6 +1282,7 @@
       setStatus("Respuesta publicada.");
       const actual = [...(respuestasPorConf[confId] || []), data];
       respuestasPorConf[confId] = actual;
+      delete respondiendoA[confId];
       hilosAbiertos[confId] = true;
       marcarConfesionVista(confId);
       renderizarFeed();
