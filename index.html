@@ -795,6 +795,17 @@
     .modal-card p { font-size: 0.82rem; color: #8f747d; margin-bottom: 0.75rem; line-height: 1.4; }
     .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem; }
 
+
+    .share-preview-wrap {
+      background: #fcf6f8;
+      border: 1.5px solid #f3dae3;
+      border-radius: 18px;
+      padding: 0.65rem;
+      max-height: 360px;
+      overflow: auto;
+    }
+    .share-preview-wrap canvas { width: 100%; height: auto; border-radius: 14px; display: block; }
+
   </style>
 </head>
 <body>
@@ -937,6 +948,19 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card" style="max-width:480px;">
+      <h3 id="shareModalTitle">Compartir confesión</h3>
+      <p>Copia el enlace directo o descarga una tarjeta con el mensaje, imagen (si existe) y el estado actual de la encuesta.</p>
+      <div class="share-preview-wrap" id="shareCanvasWrap"></div>
+      <div class="modal-actions">
+        <button type="button" class="mini-btn" id="btnCopyShareLink">Copiar enlace</button>
+        <button type="button" class="reply-send" id="btnDownloadShareCard">Descargar imagen</button>
+        <button type="button" class="mini-btn pink" id="btnCloseShareModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://mhipllnqbhjranigbipv.supabase.co";
@@ -1004,6 +1028,117 @@
     let reportTargetConfId = null;
     let hilosExpandidos = {};
     let postDestacadoId = new URLSearchParams(window.location.search).get("post");
+    let shareCardDataUrl = null;
+    let shareCardLink = "";
+
+    function dibujarTarjetaCompartir(item) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 760;
+      const hasPoll = tieneEncuesta(item);
+      const hasImg = esUrlSegura(item.imagen_url);
+      const pollOpts = hasPoll ? item.encuesta_opciones : [];
+      canvas.height = 380 + (hasImg ? 230 : 0) + (hasPoll ? pollOpts.length * 54 + 48 : 0);
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 760, canvas.height);
+      grad.addColorStop(0, "#fff5f8");
+      grad.addColorStop(1, "#f7f3ff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(28, 28, canvas.width - 56, canvas.height - 56, 28);
+      ctx.fill();
+
+      ctx.fillStyle = "#df7797";
+      ctx.font = "700 22px system-ui, sans-serif";
+      const autor = tieneNombre(item.nombre) ? item.nombre.trim() : "Anónimo";
+      ctx.fillText(autor + (item.etiqueta ? ` · ${item.etiqueta}` : ""), 56, 78);
+
+      ctx.fillStyle = "#a88f98";
+      ctx.font = "500 16px system-ui, sans-serif";
+      ctx.fillText(formatearFecha(item.creado_en), 56, 106);
+
+      ctx.fillStyle = "#5a4a4f";
+      ctx.font = "600 24px system-ui, sans-serif";
+      const words = limpiarTextoSeguro(item.mensaje, 500).split(/\s+/);
+      let line = "";
+      let y = 152;
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > canvas.width - 112) {
+          ctx.fillText(line, 56, y);
+          line = w;
+          y += 34;
+        } else {
+          line = test;
+        }
+      }
+      if (line) { ctx.fillText(line, 56, y); y += 44; }
+
+      const finishRender = () => {
+        if (hasPoll) {
+          const total = pollOpts.reduce((a, b) => a + (Number(b.votos) || 0), 0);
+          ctx.fillStyle = "#c86787";
+          ctx.font = "700 20px system-ui, sans-serif";
+          ctx.fillText(item.encuesta_pregunta || "¿Qué debería hacer?", 56, y + 18);
+          y += 34;
+          for (const op of pollOpts) {
+            const v = Number(op.votos) || 0;
+            const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+            ctx.fillStyle = "#fcf6f8";
+            ctx.beginPath();
+            ctx.roundRect(56, y, canvas.width - 112, 42, 12);
+            ctx.fill();
+            ctx.fillStyle = "rgba(244, 147, 178, 0.32)";
+            ctx.beginPath();
+            ctx.roundRect(56, y, (canvas.width - 112) * (pct / 100), 42, 12);
+            ctx.fill();
+            ctx.fillStyle = "#5a4a4f";
+            ctx.font = "600 17px system-ui, sans-serif";
+            ctx.fillText(`${op.texto} — ${pct}% (${v})`, 70, y + 27);
+            y += 52;
+          }
+        }
+        ctx.fillStyle = "#b79da6";
+        ctx.font = "600 15px system-ui, sans-serif";
+        ctx.fillText("Muro de confesiones", 56, canvas.height - 48);
+
+        shareCardDataUrl = canvas.toDataURL("image/png");
+        const wrap = document.getElementById("shareCanvasWrap");
+        wrap.innerHTML = "";
+        wrap.appendChild(canvas);
+      };
+
+      if (hasImg) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          ctx.drawImage(img, 56, y, canvas.width - 112, 210);
+          y += 232;
+          finishRender();
+        };
+        img.onerror = finishRender;
+        img.src = item.imagen_url;
+      } else {
+        finishRender();
+      }
+    }
+
+    const shareModal = document.getElementById("shareModal");
+    document.getElementById("btnCloseShareModal").addEventListener("click", () => shareModal.classList.remove("open"));
+    document.getElementById("btnCopyShareLink").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(shareCardLink); setStatus("Enlace copiado."); }
+      catch { setStatus(`Enlace: ${shareCardLink}`); }
+    });
+    document.getElementById("btnDownloadShareCard").addEventListener("click", () => {
+      if (!shareCardDataUrl) return;
+      const a = document.createElement("a");
+      a.href = shareCardDataUrl;
+      a.download = "confesion-card.png";
+      a.click();
+    });
 
     const draftHintEl = document.getElementById("draftHint");
     const nombreEl = document.getElementById("nombre");
@@ -1556,6 +1691,7 @@
         return hijos.map(rep => {
           if (renderCount >= maxVisible) return "";
           renderCount++;
+          const repVideo = (!modoLectura && rep.video_url) ? renderVideo(rep.video_url, `rep-${rep.id}`) : "";
           const repImg = esUrlSegura(rep.imagen_url)
             ? (modoLectura
                 ? `<div class="media-collapsed">📷 Foto oculta (modo lectura)</div>`
@@ -1573,6 +1709,7 @@
               </div>
               <div class="reply-text">${escaparHTML(limpiarTextoSeguro(rep.mensaje, 350))}</div>
               ${repImg}
+              ${repVideo}
               <button type="button" class="mini-btn" style="margin-top:0.4rem;" data-reply-to-conf="${escaparHTML(confId)}" data-reply-to-id="${escaparHTML(String(rep.id))}">Responder</button>
             </div>
             ${renderHilo(rep.id, nivel + 1, rep)}
@@ -1605,6 +1742,7 @@
               </label>
               <span class="reply-file-name" data-reply-file-name>Sin foto</span>
             </div>
+            <input type="text" name="video_url" placeholder="Link de video opcional (YouTube, TikTok o https)" maxlength="300" />
             <img class="reply-preview-img" data-reply-preview alt="Vista previa" style="display:none;" />
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
               <button type="submit" class="reply-send">Enviar respuesta</button>
@@ -1932,12 +2070,11 @@
       const shareBtn = e.target.closest("[data-share-conf]");
       if (shareBtn) {
         const cid = shareBtn.dataset.shareConf;
-        const url = `${window.location.origin}${window.location.pathname}?post=${encodeURIComponent(cid)}`;
-        try {
-          await navigator.clipboard.writeText(url);
-          setStatus("Enlace copiado al portapapeles.");
-        } catch {
-          setStatus(`Enlace: ${url}`);
+        shareCardLink = `${window.location.origin}${window.location.pathname}?post=${encodeURIComponent(cid)}`;
+        const item = confesionesCache.find(c => String(c.id) === String(cid));
+        if (item) {
+          dibujarTarjetaCompartir(item);
+          shareModal.classList.add("open");
         }
         return;
       }
@@ -2126,7 +2263,8 @@
           parent_id: parentId,
           nombre: nombre || null,
           mensaje,
-          imagen_url: imagenUrl
+          imagen_url: imagenUrl,
+          video_url: (rForm.elements.video_url?.value || "").trim() || null
         }])
         .select("*")
         .single();
