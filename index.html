@@ -129,8 +129,17 @@
     }
     .card:hover { transform: translateY(-2px); }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem; gap: 0.5rem; flex-wrap: wrap; }
+    .card-header-right { display: flex; align-items: center; gap: 0.5rem; }
     .author { font-weight: 700; font-size: 0.88rem; padding: 0.28rem 0.8rem; border-radius: 999px; background: #fdeef3; color: #df7797; }
     .author.is-anon { background: #f1f6e4; color: #87a354; }
+    .mine-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #6b7fd7;
+    }
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg { line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; color: #5a4a4f; padding: 0.15rem 0.2rem; }
     .card-img { display: block; width: 100%; max-height: 380px; object-fit: cover; border-radius: 20px; margin-top: 0.85rem; border: 1.5px solid #f7e3ea; }
@@ -336,7 +345,7 @@
     <header class="hero">
       <div class="hero-badge">Espacio seguro</div>
       <h1>Muro de confesiones</h1>
-      <p class="sub">Escribe lo que quieras. El nombre es opcional y no necesitas cuenta.</p>
+      <p class="sub">Escribe lo que quieras. El nombre es opcional y puedes revisar tus confesiones en este navegador.</p>
     </header>
 
     <form id="confesionForm">
@@ -385,6 +394,7 @@
         <button type="button" class="filter-btn active" data-filter="all">Todas</button>
         <button type="button" class="filter-btn" data-filter="named">Con nombre</button>
         <button type="button" class="filter-btn" data-filter="anon">Anónimas</button>
+        <button type="button" class="filter-btn" data-filter="mine" id="btnFilterMine">Mis confesiones</button>
       </div>
       <button type="button" class="refresh-btn" id="btnRefrescar">Actualizar</button>
     </div>
@@ -409,6 +419,7 @@
     const statusEl = document.getElementById("status");
     const btnEnviar = document.getElementById("btnEnviar");
     const btnRefrescar = document.getElementById("btnRefrescar");
+    const btnFilterMine = document.getElementById("btnFilterMine");
     const mensajeEl = document.getElementById("mensaje");
     const charCountEl = document.getElementById("charCount");
     const activarEncuestaEl = document.getElementById("activarEncuesta");
@@ -452,6 +463,15 @@
     }
 
     const votanteKey = obtenerVotanteKey();
+
+    function esMia(item) {
+      return Boolean(item && item.autor_key && item.autor_key === votanteKey);
+    }
+
+    function actualizarContadorMias() {
+      const total = confesionesCache.filter(esMia).length;
+      btnFilterMine.textContent = total > 0 ? `Mis confesiones (${total})` : "Mis confesiones";
+    }
 
     mensajeEl.addEventListener("input", () => {
       charCountEl.textContent = `${mensajeEl.value.length} / 500`;
@@ -581,7 +601,10 @@
       if (ttId) {
         return `
           <iframe class="tiktok-frame" src="https://www.tiktok.com/player/v1/${escaparHTML(ttId)}" title="TikTok adjunto" allow="encrypted-media; fullscreen" allowfullscreen></iframe>
-          <a class="video-fallback-link" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Si no carga, abrir en TikTok</a>
+          <div style="margin-top:0.45rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+            <a class="video-fallback-link" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Abrir en TikTok</a>
+            <button type="button" class="mini-btn" data-close-video="${escaparHTML(idKey)}">Ocultar reproductor</button>
+          </div>
         `;
       }
       return `<video class="card-video" src="${escaparHTML(url)}" controls autoplay preload="metadata" playsinline></video>`;
@@ -697,12 +720,14 @@
     }
 
     function renderizarFeed() {
+      actualizarContadorMias();
       const votosLocales = leerMapaLocal("muro_votos_emitidos");
       const reaccionesLocales = leerMapaLocal("muro_reacciones_emitidas");
 
       const filtradas = confesionesCache.filter(item => {
         if (filtroActual === "named") return tieneNombre(item.nombre);
         if (filtroActual === "anon") return !tieneNombre(item.nombre);
+        if (filtroActual === "mine") return esMia(item);
         return true;
       });
 
@@ -710,6 +735,7 @@
         const msg =
           filtroActual === "named" ? "No hay confesiones con nombre todavía." :
           filtroActual === "anon" ? "No hay confesiones anónimas todavía." :
+          filtroActual === "mine" ? "No tienes confesiones guardadas en este navegador." :
           "Aún no hay confesiones. ¡Sé el primero en escribir!";
         feed.innerHTML = `<div class="empty">${msg}</div>`;
         return;
@@ -717,14 +743,20 @@
 
       feed.innerHTML = filtradas.map(item => {
         const conNombre = tieneNombre(item.nombre);
+        const soyAutor = esMia(item);
         const imgHtml = esUrlSegura(item.imagen_url)
           ? `<img class="card-img" src="${escaparHTML(item.imagen_url)}" alt="Imagen adjunta" loading="lazy" />`
           : "";
         return `
           <article class="card">
             <div class="card-header">
-              <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
-              <span class="date">${formatearFecha(item.creado_en)}</span>
+              <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
+                ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
+              </div>
+              <div class="card-header-right">
+                <span class="date">${formatearFecha(item.creado_en)}</span>
+              </div>
             </div>
             <div class="msg">${escaparHTML(item.mensaje)}</div>
             ${imgHtml}
@@ -792,6 +824,13 @@
     });
 
     feed.addEventListener("click", async (e) => {
+      const closeBtn = e.target.closest("[data-close-video]");
+      if (closeBtn) {
+        delete videosActivos[closeBtn.dataset.closeVideo];
+        renderizarFeed();
+        return;
+      }
+
       const playBtn = e.target.closest("[data-play-video]");
       if (playBtn) {
         const confId = playBtn.dataset.playVideo;
@@ -1042,6 +1081,7 @@
           mensaje,
           imagen_url: imagenUrl,
           video_url: videoUrl,
+          autor_key: votanteKey,
           encuesta_pregunta: encuestaPregunta,
           encuesta_opciones: encuestaOpciones
         }]);
