@@ -134,6 +134,15 @@
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg { line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; color: #5a4a4f; padding: 0.15rem 0.2rem; }
     .card-img { display: block; width: 100%; max-height: 380px; object-fit: cover; border-radius: 20px; margin-top: 0.85rem; border: 1.5px solid #f7e3ea; }
+    .card-video, .video-frame {
+      width: 100%;
+      border-radius: 20px;
+      margin-top: 0.85rem;
+      border: 1.5px solid #f7e3ea;
+      background: #fcf6f8;
+      display: block;
+    }
+    .video-frame { aspect-ratio: 16 / 9; }
 
     .poll-box { margin-top: 0.95rem; background: #fcf6f8; border: 1.5px solid #f3dae3; border-radius: 20px; padding: 0.95rem 1rem; }
     .poll-q { font-size: 0.88rem; font-weight: 700; color: #c86787; margin-bottom: 0.65rem; }
@@ -146,7 +155,6 @@
     .poll-content { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 0.6rem; }
     .poll-meta { font-size: 0.78rem; color: #9c828b; }
 
-    /* Reacciones tipo Discord */
     .card-actions {
       display: flex;
       justify-content: space-between;
@@ -288,6 +296,8 @@
         <span class="file-name" id="fileName">Ninguna seleccionada</span>
         <button type="button" class="clear-img" id="btnQuitarImg">Quitar</button>
       </div>
+
+      <input type="text" id="videoUrl" placeholder="Link de video opcional (YouTube / Shorts o enlace https)" maxlength="300" />
 
       <div class="preview-box" id="previewBox">
         <img id="previewImg" alt="Vista previa" />
@@ -447,6 +457,31 @@
     function esUrlSegura(url) { return typeof url === "string" && /^https:\/\//i.test(url); }
     function formatearFecha(iso) { return new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
 
+    function extraerYouTubeId(url) {
+      if (typeof url !== "string") return null;
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : null;
+    }
+
+    function esVideoDirectoSeguro(url) {
+      return typeof url === "string" && /^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(url);
+    }
+
+    function renderVideo(url) {
+      if (!url) return "";
+      const ytId = extraerYouTubeId(url);
+      if (ytId) {
+        return `<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/${escaparHTML(ytId)}" title="Video adjunto" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      }
+      if (esVideoDirectoSeguro(url)) {
+        return `<video class="card-video" src="${escaparHTML(url)}" controls preload="metadata" playsinline></video>`;
+      }
+      if (esUrlSegura(url)) {
+        return `<a class="mini-btn pink" style="display:inline-block;margin-top:0.75rem;text-decoration:none;" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Ver video externo</a>`;
+      }
+      return "";
+    }
+
     function renderEncuesta(item, votosLocales) {
       if (!Array.isArray(item.encuesta_opciones) || item.encuesta_opciones.length < 2) return "";
       const totalVotos = item.encuesta_opciones.reduce((acc, o) => acc + (Number(o.votos) || 0), 0);
@@ -575,6 +610,7 @@
             </div>
             <div class="msg">${escaparHTML(item.mensaje)}</div>
             ${imgHtml}
+            ${renderVideo(item.video_url)}
             ${renderEncuesta(item, votosLocales)}
             ${renderReaccionesYRespuestas(item, reaccionesLocales)}
           </article>
@@ -791,6 +827,16 @@
       const mensaje = mensajeEl.value.trim();
       if (!mensaje) return;
 
+      const videoRaw = document.getElementById("videoUrl").value.trim();
+      let videoUrl = null;
+      if (videoRaw) {
+        if (!/^https:\/\//i.test(videoRaw)) {
+          setStatus("El link de video debe empezar con https://", true);
+          return;
+        }
+        videoUrl = videoRaw;
+      }
+
       let encuestaPregunta = null;
       let encuestaOpciones = null;
 
@@ -822,6 +868,7 @@
           nombre: nombre || null,
           mensaje,
           imagen_url: imagenUrl,
+          video_url: videoUrl,
           encuesta_pregunta: encuestaPregunta,
           encuesta_opciones: encuestaOpciones
         }]);
