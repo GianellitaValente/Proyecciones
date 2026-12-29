@@ -143,6 +143,49 @@
       display: block;
     }
     .video-frame { aspect-ratio: 16 / 9; }
+    .tiktok-frame {
+      width: 100%;
+      max-width: 340px;
+      height: 560px;
+      border-radius: 20px;
+      margin-top: 0.85rem;
+      border: 1.5px solid #f7e3ea;
+      background: #fcf6f8;
+      display: block;
+    }
+    .video-facade {
+      margin-top: 0.85rem;
+      background: #fcf6f8;
+      border: 1.5px solid #f3dae3;
+      border-radius: 20px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .video-facade-label { font-size: 0.86rem; font-weight: 700; color: #7c626a; }
+    .video-play-btn {
+      background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 0.45rem 1.05rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .video-fallback-link {
+      display: inline-block;
+      margin-top: 0.45rem;
+      font-size: 0.78rem;
+      color: #b56883;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .video-fallback-link:hover { text-decoration: underline; }
 
     .poll-box { margin-top: 0.95rem; background: #fcf6f8; border: 1.5px solid #f3dae3; border-radius: 20px; padding: 0.95rem 1rem; }
     .poll-q { font-size: 0.88rem; font-weight: 700; color: #c86787; margin-bottom: 0.65rem; }
@@ -325,7 +368,7 @@
         <button type="button" class="clear-img" id="btnQuitarImg">Quitar</button>
       </div>
 
-      <input type="text" id="videoUrl" placeholder="Link de video opcional (YouTube / Shorts o enlace https)" maxlength="300" />
+      <input type="text" id="videoUrl" placeholder="Link de video opcional (YouTube, TikTok /video/... o enlace https)" maxlength="300" />
 
       <div class="preview-box" id="previewBox">
         <img id="previewImg" alt="Vista previa" />
@@ -384,6 +427,7 @@
     let respuestasPorConf = {};
     let hilosAbiertos = {};
     let pickersAbiertos = {};
+    let videosActivos = {};
     let filtroActual = "all";
     let archivoSeleccionado = null;
     let previewUrlActual = null;
@@ -491,23 +535,56 @@
       return m ? m[1] : null;
     }
 
+    function extraerTikTokId(url) {
+      if (typeof url !== "string") return null;
+      const m = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i);
+      return m ? m[1] : null;
+    }
+
     function esVideoDirectoSeguro(url) {
       return typeof url === "string" && /^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(url);
     }
 
-    function renderVideo(url) {
-      if (!url) return "";
+    function renderVideo(url, confId) {
+      if (!url || !esUrlSegura(url)) return "";
+      const idKey = String(confId);
       const ytId = extraerYouTubeId(url);
+      const ttId = extraerTikTokId(url);
+      const esDirecto = esVideoDirectoSeguro(url);
+      const embebible = Boolean(ytId || ttId || esDirecto);
+
+      if (!embebible) {
+        return `
+          <div class="video-facade">
+            <span class="video-facade-label">Video externo (se abre fuera del muro)</span>
+            <a class="video-play-btn" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Abrir en app / web</a>
+          </div>
+        `;
+      }
+
+      if (!videosActivos[idKey]) {
+        const tipoTexto = ytId ? "Video de YouTube" : ttId ? "TikTok" : "Video adjunto";
+        return `
+          <div class="video-facade">
+            <span class="video-facade-label">${tipoTexto} listo para reproducir</span>
+            <button type="button" class="video-play-btn" data-play-video="${escaparHTML(idKey)}">Reproducir</button>
+          </div>
+        `;
+      }
+
       if (ytId) {
-        return `<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/${escaparHTML(ytId)}" title="Video adjunto" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        return `
+          <iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/${escaparHTML(ytId)}?autoplay=1" title="Video adjunto" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <a class="video-fallback-link" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Abrir en YouTube</a>
+        `;
       }
-      if (esVideoDirectoSeguro(url)) {
-        return `<video class="card-video" src="${escaparHTML(url)}" controls preload="metadata" playsinline></video>`;
+      if (ttId) {
+        return `
+          <iframe class="tiktok-frame" src="https://www.tiktok.com/player/v1/${escaparHTML(ttId)}" title="TikTok adjunto" allow="encrypted-media; fullscreen" allowfullscreen></iframe>
+          <a class="video-fallback-link" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Si no carga, abrir en TikTok</a>
+        `;
       }
-      if (esUrlSegura(url)) {
-        return `<a class="mini-btn pink" style="display:inline-block;margin-top:0.75rem;text-decoration:none;" href="${escaparHTML(url)}" target="_blank" rel="noopener noreferrer">Ver video externo</a>`;
-      }
-      return "";
+      return `<video class="card-video" src="${escaparHTML(url)}" controls autoplay preload="metadata" playsinline></video>`;
     }
 
     function renderEncuesta(item, votosLocales) {
@@ -651,7 +728,7 @@
             </div>
             <div class="msg">${escaparHTML(item.mensaje)}</div>
             ${imgHtml}
-            ${renderVideo(item.video_url)}
+            ${renderVideo(item.video_url, item.id)}
             ${renderEncuesta(item, votosLocales)}
             ${renderReaccionesYRespuestas(item, reaccionesLocales)}
           </article>
@@ -715,6 +792,14 @@
     });
 
     feed.addEventListener("click", async (e) => {
+      const playBtn = e.target.closest("[data-play-video]");
+      if (playBtn) {
+        const confId = playBtn.dataset.playVideo;
+        videosActivos[confId] = true;
+        renderizarFeed();
+        return;
+      }
+
       const voteBtn = e.target.closest("[data-vote-conf]");
       if (voteBtn && !voteBtn.disabled) {
         const confesionId = voteBtn.dataset.voteConf;
