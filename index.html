@@ -22,13 +22,22 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body {
+      background-color: #fbf9fa;
+      color: #5a4a4f;
+      min-height: 100vh;
+      padding: 2rem 1rem 3rem;
+      position: relative;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
       background:
         radial-gradient(circle at 12% 10%, rgba(255, 204, 219, 0.35), transparent 38%),
         radial-gradient(circle at 88% 85%, rgba(203, 224, 159, 0.25), transparent 35%),
         #fbf9fa;
-      color: #5a4a4f;
-      min-height: 100vh;
-      padding: 2rem 1rem 3rem;
     }
 
     .container { max-width: 640px; margin: 0 auto; }
@@ -174,7 +183,7 @@
       align-items: center;
       touch-action: pan-x pan-y;
     }
-    .filter-btn, .refresh-btn {
+    .filter-btn {
       flex-shrink: 0;
       white-space: nowrap;
       background: #fcf6f8;
@@ -191,19 +200,50 @@
       .nav-filters { padding: 0.6rem 0.7rem; border-radius: 20px; }
       .toolbar { gap: 0.42rem; }
       .filters { gap: 0.36rem; flex: 1 1 auto; }
-      .filter-btn, .refresh-btn { padding: 0.38rem 0.72rem; font-size: 0.79rem; }
-      .refresh-btn { margin-left: auto; }
+      .filter-btn { padding: 0.38rem 0.72rem; font-size: 0.79rem; }
       .sub-btn { padding: 0.28rem 0.68rem; font-size: 0.76rem; }
       .sort-btn, .pop-toggle { padding: 0.26rem 0.65rem; font-size: 0.75rem; }
     }
-    .filter-btn:hover, .refresh-btn:hover { border-color: #f4b6ca; color: #e37e9e; transform: translateY(-1px); }
+    .filter-btn:hover { border-color: #f4b6ca; color: #e37e9e; transform: translateY(-1px); }
     .filter-btn.active {
       background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
       color: #ffffff;
       border-color: transparent;
       box-shadow: 0 5px 14px rgba(244, 147, 178, 0.3);
     }
-    .refresh-btn { background: #f1f6e4; border-color: #dce9c2; color: #7c9749; }
+    .fab-refresh {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 40;
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: #f1f6e4;
+      border: 1.5px solid #dce9c2;
+      color: #6f8a3e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(124, 151, 73, 0.22);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .fab-refresh:hover {
+      background: #e9f2d4;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(124, 151, 73, 0.28);
+    }
+    .fab-refresh:disabled { opacity: 0.7; cursor: wait; transform: none; }
+    .fab-refresh svg { width: 22px; height: 22px; transition: transform 0.4s ease; }
+    .fab-refresh.spinning svg { animation: spin-refresh 0.7s linear infinite; }
+    @keyframes spin-refresh {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @media (max-width: 520px) {
+      .fab-refresh { right: 0.9rem; bottom: 0.9rem; width: 44px; height: 44px; border-radius: 14px; }
+    }
     .subfilters {
       display: none;
       align-items: center;
@@ -662,7 +702,6 @@
           <button type="button" class="filter-btn" data-mode="polls">Encuestas</button>
           <button type="button" class="filter-btn" data-mode="mine" id="btnFilterMine">Mis confesiones</button>
         </div>
-        <button type="button" class="refresh-btn" id="btnRefrescar">Actualizar</button>
       </div>
       <div class="subfilters visible" id="subfiltersBar">
         <div class="sub-pills" id="subpillsWrap"></div>
@@ -681,6 +720,13 @@
       <div class="empty">Cargando confesiones...</div>
     </div>
   </div>
+
+  <button type="button" class="fab-refresh" id="btnRefrescar" title="Actualizar confesiones" aria-label="Actualizar confesiones">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      <polyline points="21 3 21 9 15 9" />
+    </svg>
+  </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -1829,7 +1875,9 @@
 
     btnRefrescar.addEventListener("click", async () => {
       btnRefrescar.disabled = true;
+      btnRefrescar.classList.add("spinning");
       await cargarConfesiones();
+      btnRefrescar.classList.remove("spinning");
       btnRefrescar.disabled = false;
     });
 
