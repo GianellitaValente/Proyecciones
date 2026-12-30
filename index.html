@@ -823,6 +823,145 @@
 
     .share-preview-wrap canvas { width: 100%; height: auto; border-radius: 14px; display: block; }
 
+    .wrapped-ad {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #fff0f5 0%, #ffe6f0 55%, #f8efff 100%);
+      border: 1.8px dashed #f29ab8;
+      border-radius: 22px;
+      padding: 0.9rem 1.05rem;
+      margin-bottom: 1.1rem;
+      box-shadow: 0 8px 22px rgba(244, 147, 178, 0.18);
+    }
+    .wrapped-ad.visible { display: flex; }
+    .wrapped-ad::before {
+      content: "🍓 ✦ ♡ ✨ 🍓";
+      position: absolute;
+      right: 92px;
+      top: -6px;
+      font-size: 0.75rem;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .wrapped-ad-tag {
+      display: inline-block;
+      background: #ffffff;
+      color: #d65d82;
+      border: 1px solid #f4b6ca;
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-right: 0.4rem;
+    }
+    .wrapped-ad-title { font-size: 0.9rem; font-weight: 800; color: #7e3d55; }
+    .wrapped-ad-sub { font-size: 0.78rem; color: #9c6b7e; font-weight: 600; margin-top: 0.15rem; }
+    .wrapped-ad-actions { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
+    .wrapped-open-btn {
+      background: linear-gradient(135deg, #f9b2c8 0%, #f493b2 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 0.48rem 0.95rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 5px 14px rgba(244, 147, 178, 0.35);
+    }
+    .wrapped-close-ad {
+      background: rgba(255, 255, 255, 0.85);
+      color: #b56883;
+      border: 1px solid #f3dae3;
+      border-radius: 999px;
+      width: 28px;
+      height: 28px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .wrapped-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(58, 33, 44, 0.68);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .wrapped-backdrop.open { display: flex; }
+    .wrapped-shell {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(160deg, #fff5f8 0%, #ffe8f1 55%, #f7f0ff 100%);
+      border: 2px solid #ffffff;
+      border-radius: 28px;
+      padding: 1rem 1rem 1.15rem;
+      box-shadow: 0 20px 50px rgba(45, 18, 31, 0.42);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    @media (max-width: 600px) {
+      .wrapped-backdrop { padding: 0; }
+      .wrapped-shell {
+        max-width: 100%;
+        height: 100dvh;
+        border-radius: 0;
+        border: none;
+        justify-content: space-between;
+      }
+    }
+    .wrapped-bars { display: grid; gap: 0.35rem; }
+    .wrapped-bar { height: 4px; border-radius: 999px; background: rgba(214, 93, 130, 0.22); overflow: hidden; }
+    .wrapped-bar > span { display: block; height: 100%; width: 0%; background: #e86f97; transition: width 0.25s ease; }
+    .wrapped-bar.done > span { width: 100%; }
+    .wrapped-bar.active > span { width: 100%; }
+    .wrapped-top { display: flex; justify-content: space-between; align-items: center; }
+    .wrapped-chip { font-size: 0.76rem; font-weight: 800; color: #c85c80; background: #ffffff; padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid #f4b6ca; }
+    .wrapped-slide {
+      flex: 1;
+      min-height: 310px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #f7dce6;
+      border-radius: 24px;
+      padding: 1.4rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 0.65rem;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+    .wrapped-deco { font-size: 1.15rem; letter-spacing: 0.35rem; color: #f18ab0; }
+    .wrapped-kicker { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d67192; }
+    .wrapped-big { font-size: 2.3rem; font-weight: 900; color: #b84a70; line-height: 1.1; }
+    .wrapped-title { font-size: 1.3rem; font-weight: 800; color: #6c4655; }
+    .wrapped-quote {
+      background: #fff6f9;
+      border: 1.5px solid #f3dae3;
+      border-radius: 18px;
+      padding: 0.85rem 1rem;
+      font-size: 0.95rem;
+      color: #5a4a4f;
+      max-width: 100%;
+      word-break: break-word;
+    }
+    .wrapped-nav-row { display: flex; justify-content: space-between; gap: 0.5rem; }
+    .wrapped-dl-row { display: flex; gap: 0.45rem; flex-wrap: wrap; justify-content: center; }
+
+
   </style>
 </head>
 <body>
@@ -902,6 +1041,18 @@
       <span id="notifText">Tienes respuestas nuevas en tus confesiones.</span>
       <button type="button" class="mini-btn pink" id="btnVerNotif">Ver mis confesiones</button>
     </div>
+
+    <div class="wrapped-ad" id="wrappedAd" role="region" aria-label="Promoción especial del muro">
+      <div>
+        <div class="wrapped-ad-title"><span class="wrapped-ad-tag">AD · 🍓</span>Tu Wrapped del Muro está listo ✨</div>
+        <div class="wrapped-ad-sub" id="wrappedAdSub">Patrocinado por el chisme · Estrellitas, corazones y tu resumen ♡</div>
+      </div>
+      <div class="wrapped-ad-actions">
+        <button type="button" class="wrapped-open-btn" id="btnOpenWrapped">Ver Wrapped</button>
+        <button type="button" class="wrapped-close-ad" id="btnDismissWrappedAd" aria-label="Cerrar anuncio">×</button>
+      </div>
+    </div>
+
 
     <section class="nav-filters" id="navFilters" aria-label="Navegación y filtros">
       <div class="toolbar">
@@ -983,6 +1134,31 @@
       </div>
     </div>
   </div>
+
+  <div class="wrapped-backdrop" id="wrappedModal" role="dialog" aria-modal="true" aria-label="Wrapped del muro de confesiones">
+    <div class="wrapped-shell" id="wrappedShell">
+      <div>
+        <div class="wrapped-bars" id="wrappedBars"></div>
+        <div class="wrapped-top" style="margin-top:0.55rem;">
+          <span class="wrapped-chip" id="wrappedChip">🍓 Wrapped</span>
+          <button type="button" class="wrapped-close-ad" id="btnCloseWrapped" aria-label="Cerrar Wrapped">×</button>
+        </div>
+      </div>
+
+      <div class="wrapped-slide" id="wrappedSlide"></div>
+
+      <div class="wrapped-nav-row">
+        <button type="button" class="mini-btn" id="btnWrappedPrev">← Anterior</button>
+        <button type="button" class="mini-btn pink" id="btnWrappedNext">Siguiente →</button>
+      </div>
+
+      <div class="wrapped-dl-row">
+        <button type="button" class="mini-btn pink" id="btnDownloadSlidePng">Descargar esta slide (PNG)</button>
+        <button type="button" class="wrapped-open-btn" id="btnDownloadCollagePng">Descargar collage completo</button>
+      </div>
+    </div>
+  </div>
+
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -1434,6 +1610,7 @@
         document.querySelectorAll("#tagFilterRow .tag-chip").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         renderizarFeed();
+
       });
     });
 
@@ -2559,6 +2736,7 @@
       confesionesCache = data || [];
       await cargarRespuestas(confesionesCache.map(c => c.id));
       renderizarFeed();
+evaluarWrappedAutoAd();
       if (postDestacadoId) {
         const el = document.getElementById(`post-${postDestacadoId}`);
         if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2847,7 +3025,332 @@
       cargarConfesiones();
     });
 
+    const wrappedAdEl = document.getElementById("wrappedAd");
+    const wrappedAdSubEl = document.getElementById("wrappedAdSub");
+    const wrappedModalEl = document.getElementById("wrappedModal");
+    const wrappedShellEl = document.getElementById("wrappedShell");
+    const wrappedBarsEl = document.getElementById("wrappedBars");
+    const wrappedSlideEl = document.getElementById("wrappedSlide");
+    const wrappedChipEl = document.getElementById("wrappedChip");
+
+    let wrappedSlides = [];
+    let wrappedIdx = 0;
+    let wrappedTouchX = 0;
+
+    function obtenerVentanaWrapped() {
+      const ahora = new Date();
+      const anio = ahora.getFullYear();
+      const mes = ahora.getMonth(); // 11 = diciembre
+      const dia = ahora.getDate();
+      const forzado = new URLSearchParams(window.location.search).get("wrapped") === "1";
+      const enVentana = mes === 11 && (dia === 30 || dia === 31);
+      const anioSaludo = mes === 11 ? anio + 1 : anio;
+      return { anio, anioSaludo, enVentana, forzado };
+    }
+
+    function construirSlidesWrapped() {
+      const { anio, anioSaludo } = obtenerVentanaWrapped();
+      const totalConf = confesionesCache.length;
+      const totalEncuestas = confesionesCache.filter(tieneEncuesta).length;
+      const totalResp = Object.values(respuestasPorConf).reduce((acc, arr) => acc + (arr?.length || 0), 0);
+
+      const conteoTags = {};
+      const conteoRx = {};
+      for (const c of confesionesCache) {
+        if (c.etiqueta) conteoTags[c.etiqueta] = (conteoTags[c.etiqueta] || 0) + 1;
+        if (c.reacciones && typeof c.reacciones === "object") {
+          for (const [k, v] of Object.entries(c.reacciones)) {
+            if (!esClaveImagenReaccion(k)) conteoRx[k] = (conteoRx[k] || 0) + (Number(v) || 0);
+          }
+        }
+      }
+      const topTag = Object.entries(conteoTags).sort((a, b) => b[1] - a[1])[0]?.[0] || "Sin etiqueta aún";
+      const topRx = Object.entries(conteoRx).sort((a, b) => b[1] - a[1])[0];
+
+      const miasConRx = confesionesCache
+        .filter(esMia)
+        .map(c => {
+          const rxSum = c.reacciones && typeof c.reacciones === "object"
+            ? Object.values(c.reacciones).reduce((a, b) => a + (Number(b) || 0), 0)
+            : 0;
+          return { item: c, rxSum };
+        })
+        .filter(x => x.rxSum > 0)
+        .sort((a, b) => b.rxSum - a.rxSum);
+
+      const slides = [
+        {
+          id: "portada",
+          kicker: `Edición ${anio} · 🍓`,
+          big: "Wrapped",
+          title: "Fresitas, corazones y chisme del muro",
+          quote: "Tu resumen de cierre de año antes de que cambie el calendario.",
+          deco: "🍓 ✦ ♡ ✨ 🍓"
+        },
+        {
+          id: "pulso",
+          kicker: "Pulso del muro",
+          big: `${totalConf}`,
+          title: totalConf === 1 ? "confesión publicada" : "confesiones publicadas",
+          quote: `${totalEncuestas} encuestas · ${totalResp} respuestas en hilos`,
+          deco: "♡ ✧ 🍓 ✧ ♡"
+        },
+        {
+          id: "favoritos",
+          kicker: "Lo más repetido",
+          big: topRx ? `${topRx[0]} ${topRx[1]}` : "✦",
+          title: `Etiqueta estrella: ${topTag}`,
+          quote: topRx ? `La reacción más querida del muro fue ${topRx[0]}.` : "Aún faltan reacciones para coronar una.",
+          deco: "✨ 🍓 ★ 🍓 ✨"
+        }
+      ];
+
+      if (miasConRx.length > 0) {
+        const mejor = miasConRx[0];
+        slides.push({
+          id: "tuya",
+          kicker: "Tu confesión más reaccionada",
+          big: `${mejor.rxSum} ♡`,
+          title: tieneNombre(mejor.item.nombre) ? `Firmada como ${mejor.item.nombre.trim()}` : "Publicada como Anónimo",
+          quote: limpiarTextoSeguro(mejor.item.mensaje, 180),
+          deco: "🍓 💕 ✦ 💕 🍓"
+        });
+      }
+
+      slides.push({
+        id: "cierre",
+        kicker: "Brindis del muro",
+        big: `¡Feliz ${anioSaludo}!`,
+        title: `Que el ${anioSaludo} venga con más historias bonitas`,
+        quote: "Gracias por escribir, votar y acompañarnos este ciclo.",
+        deco: "🍓 ✨ ♡ ✨ 🍓"
+      });
+
+      return slides;
+    }
+
+    function renderSlideWrapped() {
+      if (!wrappedSlides.length) return;
+      const s = wrappedSlides[wrappedIdx];
+      wrappedChipEl.textContent = `🍓 ${wrappedIdx + 1} / ${wrappedSlides.length}`;
+      wrappedBarsEl.style.gridTemplateColumns = `repeat(${wrappedSlides.length}, 1fr)`;
+      wrappedBarsEl.innerHTML = wrappedSlides.map((_, i) =>
+        `<div class="wrapped-bar ${i < wrappedIdx ? "done" : ""} ${i === wrappedIdx ? "active" : ""}"><span style="width:${i <= wrappedIdx ? "100%" : "0%"}"></span></div>`
+      ).join("");
+
+      wrappedSlideEl.innerHTML = `
+        <div class="wrapped-deco">${escaparHTML(s.deco)}</div>
+        <div class="wrapped-kicker">${escaparHTML(s.kicker)}</div>
+        <div class="wrapped-big">${escaparHTML(s.big)}</div>
+        <div class="wrapped-title">${escaparHTML(s.title)}</div>
+        <div class="wrapped-quote">${escaparHTML(s.quote)}</div>
+        <div class="wrapped-deco">${escaparHTML(s.deco)}</div>
+      `;
+    }
+
+    function abrirWrapped() {
+      wrappedSlides = construirSlidesWrapped();
+      wrappedIdx = 0;
+      renderSlideWrapped();
+      document.body.style.overflow = "hidden";
+      wrappedModalEl.classList.add("open");
+    }
+
+    function cerrarWrapped() {
+      wrappedModalEl.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function dibujarSlideCanvas(slide, anio) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 720;
+      canvas.height = 1080;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 720, 1080);
+      grad.addColorStop(0, "#fff2f6");
+      grad.addColorStop(0.55, "#ffe4ee");
+      grad.addColorStop(1, "#f5ecff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 1080);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(42, 42, 636, 996, 40);
+      ctx.fill();
+
+      ctx.fillStyle = "#ec85a8";
+      ctx.font = "700 28px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(slide.deco, 360, 130);
+
+      ctx.fillStyle = "#d46588";
+      ctx.font = "800 24px system-ui, sans-serif";
+      ctx.fillText(slide.kicker.toUpperCase(), 360, 220);
+
+      ctx.fillStyle = "#b84a70";
+      ctx.font = "900 84px system-ui, sans-serif";
+      ctx.fillText(slide.big, 360, 390);
+
+      ctx.fillStyle = "#6c4655";
+      ctx.font = "800 34px system-ui, sans-serif";
+      ctx.fillText(slide.title, 360, 500);
+
+      ctx.fillStyle = "#fff6f9";
+      ctx.beginPath();
+      ctx.roundRect(84, 570, 552, 230, 28);
+      ctx.fill();
+
+      ctx.fillStyle = "#5a4a4f";
+      ctx.font = "600 28px system-ui, sans-serif";
+      const words = (slide.quote || "").split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = "";
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > 490) {
+          if (line) lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      let qy = 640;
+      for (const l of lines.slice(0, 4)) {
+        ctx.fillText(l, 360, qy);
+        qy += 42;
+      }
+
+      ctx.fillStyle = "#b79da6";
+      ctx.font = "700 22px system-ui, sans-serif";
+      ctx.fillText(`Muro de confesiones · Wrapped ${anio}`, 360, 965);
+      return canvas;
+    }
+
+    function descargarCollageWrapped() {
+      const { anio } = obtenerVentanaWrapped();
+      const slides = wrappedSlides.length ? wrappedSlides : construirSlidesWrapped();
+      const pad = 28;
+      const cardH = 300;
+      const gap = 18;
+      const totalH = pad * 2 + slides.length * cardH + (slides.length - 1) * gap + 70;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 760;
+      canvas.height = totalH;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 760, totalH);
+      grad.addColorStop(0, "#fff2f6");
+      grad.addColorStop(1, "#f4ecff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, totalH);
+
+      ctx.fillStyle = "#b84a70";
+      ctx.font = "900 34px system-ui, sans-serif";
+      ctx.fillText(`🍓 Muro Wrapped ${anio} · ♡ ✦`, pad, 62);
+
+      let y = 92;
+      for (const s of slides) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.roundRect(pad, y, canvas.width - pad * 2, cardH, 26);
+        ctx.fill();
+
+        ctx.fillStyle = "#d46588";
+        ctx.font = "800 18px system-ui, sans-serif";
+        ctx.fillText(`${s.deco}  ${s.kicker.toUpperCase()}`, pad + 26, y + 44);
+
+        ctx.fillStyle = "#b84a70";
+        ctx.font = "900 46px system-ui, sans-serif";
+        ctx.fillText(s.big, pad + 26, y + 108);
+
+        ctx.fillStyle = "#6c4655";
+        ctx.font = "700 24px system-ui, sans-serif";
+        ctx.fillText(s.title, pad + 26, y + 158);
+
+        ctx.fillStyle = "#7c626a";
+        ctx.font = "600 20px system-ui, sans-serif";
+        ctx.fillText(limpiarTextoSeguro(s.quote, 95), pad + 26, y + 216);
+
+        y += cardH + gap;
+      }
+
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `muro-wrapped-${anio}-collage.png`;
+      a.click();
+    }
+
+    function evaluarWrappedAutoAd() {
+      const { anio, anioSaludo, enVentana, forzado } = obtenerVentanaWrapped();
+      const claveDismiss = `muro_wrapped_ad_cerrado_${anio}`;
+      const cerrado = localStorage.getItem(claveDismiss) === "1";
+      wrappedAdSubEl.textContent = `Edición ${anio} → ¡Feliz ${anioSaludo}! · Fresitas y corazones ♡`;
+      wrappedAdEl.classList.toggle("visible", (enVentana && !cerrado) || forzado);
+      if (forzado && !wrappedModalEl.classList.contains("open")) {
+        abrirWrapped();
+      }
+    }
+
+    document.getElementById("btnOpenWrapped").addEventListener("click", abrirWrapped);
+    document.getElementById("btnDismissWrappedAd").addEventListener("click", () => {
+      const { anio } = obtenerVentanaWrapped();
+      localStorage.setItem(`muro_wrapped_ad_cerrado_${anio}`, "1");
+      wrappedAdEl.classList.remove("visible");
+    });
+    document.getElementById("btnCloseWrapped").addEventListener("click", cerrarWrapped);
+    wrappedModalEl.addEventListener("click", (e) => {
+      if (e.target === wrappedModalEl) cerrarWrapped();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!wrappedModalEl.classList.contains("open")) return;
+      if (e.key === "Escape") cerrarWrapped();
+      if (e.key === "ArrowRight") {
+        wrappedIdx = Math.min(wrappedSlides.length - 1, wrappedIdx + 1);
+        renderSlideWrapped();
+      }
+      if (e.key === "ArrowLeft") {
+        wrappedIdx = Math.max(0, wrappedIdx - 1);
+        renderSlideWrapped();
+      }
+    });
+    document.getElementById("btnWrappedNext").addEventListener("click", () => {
+      wrappedIdx = (wrappedIdx + 1) % Math.max(1, wrappedSlides.length);
+      renderSlideWrapped();
+    });
+    document.getElementById("btnWrappedPrev").addEventListener("click", () => {
+      wrappedIdx = (wrappedIdx - 1 + Math.max(1, wrappedSlides.length)) % Math.max(1, wrappedSlides.length);
+      renderSlideWrapped();
+    });
+    wrappedShellEl.addEventListener("touchstart", (e) => {
+      wrappedTouchX = e.touches[0].clientX;
+    }, { passive: true });
+    wrappedShellEl.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - wrappedTouchX;
+      if (Math.abs(dx) > 45) {
+        wrappedIdx = dx < 0
+          ? Math.min(wrappedSlides.length - 1, wrappedIdx + 1)
+          : Math.max(0, wrappedIdx - 1);
+        renderSlideWrapped();
+      }
+    }, { passive: true });
+    document.getElementById("btnDownloadSlidePng").addEventListener("click", () => {
+      const { anio } = obtenerVentanaWrapped();
+      const s = wrappedSlides[wrappedIdx];
+      if (!s) return;
+      const canvas = dibujarSlideCanvas(s, anio);
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `muro-wrapped-${anio}-slide-${wrappedIdx + 1}.png`;
+      a.click();
+    });
+    document.getElementById("btnDownloadCollagePng").addEventListener("click", descargarCollageWrapped);
+
+
     cargarConfesiones();
+
   </script>
 </body>
 </html>
