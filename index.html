@@ -1054,53 +1054,154 @@
     let shareCardDataUrl = null;
     let shareCardLink = "";
 
+    function describirVideoTarjeta(url) {
+      if (!url || !esUrlSegura(url)) return null;
+      const ytId = extraerYouTubeId(url);
+      const ttId = extraerTikTokId(url);
+      if (ytId) return { badge: "YouTube", texto: "Incluye un video de YouTube adjunto", dominio: "youtube.com" };
+      if (ttId) return { badge: "TikTok", texto: "Incluye un video de TikTok adjunto", dominio: "tiktok.com" };
+      try {
+        const host = new URL(url).hostname.replace(/^www\./i, "");
+        return { badge: "Video", texto: `Incluye un video adjunto (${host})`, dominio: host };
+      } catch {
+        return { badge: "Video", texto: "Incluye un video adjunto", dominio: "enlace externo" };
+      }
+    }
+
     function dibujarTarjetaCompartir(item) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 760;
       const hasPoll = tieneEncuesta(item);
       const hasImg = esUrlSegura(item.imagen_url);
+      const videoInfo = describirVideoTarjeta(item.video_url);
       const pollOpts = hasPoll ? item.encuesta_opciones : [];
-      canvas.height = 380 + (hasImg ? 230 : 0) + (hasPoll ? pollOpts.length * 54 + 48 : 0);
-      const ctx = canvas.getContext("2d");
 
-      const grad = ctx.createLinearGradient(0, 0, 760, canvas.height);
-      grad.addColorStop(0, "#fff5f8");
-      grad.addColorStop(1, "#f7f3ff");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const renderConDimensiones = (imgObj) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 760;
+        const ctx = canvas.getContext("2d");
 
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(28, 28, canvas.width - 56, canvas.height - 56, 28);
-      ctx.fill();
-
-      ctx.fillStyle = "#df7797";
-      ctx.font = "700 22px system-ui, sans-serif";
-      const autor = tieneNombre(item.nombre) ? item.nombre.trim() : "Anónimo";
-      ctx.fillText(autor + (item.etiqueta ? ` · ${item.etiqueta}` : ""), 56, 78);
-
-      ctx.fillStyle = "#a88f98";
-      ctx.font = "500 16px system-ui, sans-serif";
-      ctx.fillText(formatearFecha(item.creado_en), 56, 106);
-
-      ctx.fillStyle = "#5a4a4f";
-      ctx.font = "600 24px system-ui, sans-serif";
-      const words = limpiarTextoSeguro(item.mensaje, 500).split(/\s+/);
-      let line = "";
-      let y = 152;
-      for (const w of words) {
-        const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > canvas.width - 112) {
-          ctx.fillText(line, 56, y);
-          line = w;
-          y += 34;
-        } else {
-          line = test;
+        const contentW = canvas.width - 112; // 648
+        ctx.font = "600 24px system-ui, sans-serif";
+        const words = limpiarTextoSeguro(item.mensaje, 500).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = "";
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (ctx.measureText(test).width > contentW) {
+            if (line) lines.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
         }
-      }
-      if (line) { ctx.fillText(line, 56, y); y += 44; }
+        if (line) lines.push(line);
 
-      const finishRender = () => {
+        let imgDrawW = 0;
+        let imgDrawH = 0;
+        if (imgObj && imgObj.naturalWidth > 0 && imgObj.naturalHeight > 0) {
+          const ratio = imgObj.naturalWidth / imgObj.naturalHeight;
+          const maxH = 440;
+          const minH = 150;
+          imgDrawW = contentW;
+          imgDrawH = imgDrawW / ratio;
+          if (imgDrawH > maxH) {
+            imgDrawH = maxH;
+            imgDrawW = Math.max(180, imgDrawH * ratio);
+          } else if (imgDrawH < minH) {
+            imgDrawH = minH;
+          }
+        }
+
+        const textBlockH = Math.max(1, lines.length) * 34 + 18;
+        const imgBlockH = imgObj ? imgDrawH + 28 : 0;
+        const videoBlockH = videoInfo ? 104 : 0;
+        const pollBlockH = hasPoll ? (42 + pollOpts.length * 54 + 16) : 0;
+        const cardBottomPad = 82;
+        const totalHeight = Math.max(260, 128 + textBlockH + imgBlockH + videoBlockH + pollBlockH + cardBottomPad);
+
+        canvas.height = totalHeight;
+
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, totalHeight);
+        grad.addColorStop(0, "#fff5f8");
+        grad.addColorStop(1, "#f7f3ff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, totalHeight);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.roundRect(28, 28, canvas.width - 56, totalHeight - 56, 28);
+        ctx.fill();
+
+        ctx.fillStyle = "#df7797";
+        ctx.font = "700 22px system-ui, sans-serif";
+        const autor = tieneNombre(item.nombre) ? item.nombre.trim() : "Anónimo";
+        ctx.fillText(autor + (item.etiqueta ? ` · ${item.etiqueta}` : ""), 56, 78);
+
+        ctx.fillStyle = "#a88f98";
+        ctx.font = "500 16px system-ui, sans-serif";
+        ctx.fillText(formatearFecha(item.creado_en), 56, 106);
+
+        ctx.fillStyle = "#5a4a4f";
+        ctx.font = "600 24px system-ui, sans-serif";
+        let y = 150;
+        for (const l of lines) {
+          ctx.fillText(l, 56, y);
+          y += 34;
+        }
+        y += 14;
+
+        if (imgObj) {
+          const imgX = 56 + (contentW - imgDrawW) / 2;
+          ctx.save();
+          ctx.fillStyle = "#fcf6f8";
+          ctx.beginPath();
+          ctx.roundRect(56, y, contentW, imgDrawH, 18);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(imgX, y, imgDrawW, imgDrawH, 18);
+          ctx.clip();
+          ctx.drawImage(imgObj, imgX, y, imgDrawW, imgDrawH);
+          ctx.restore();
+          ctx.strokeStyle = "#f3dae3";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(56, y, contentW, imgDrawH, 18);
+          ctx.stroke();
+          y += imgDrawH + 24;
+        }
+
+        if (videoInfo) {
+          ctx.fillStyle = "#fff3f7";
+          ctx.beginPath();
+          ctx.roundRect(56, y, contentW, 82, 18);
+          ctx.fill();
+          ctx.strokeStyle = "#f4b6ca";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(56, y, contentW, 82, 18);
+          ctx.stroke();
+
+          ctx.fillStyle = "#f493b2";
+          ctx.beginPath();
+          ctx.roundRect(74, y + 19, 44, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(91, y + 31);
+          ctx.lineTo(91, y + 51);
+          ctx.lineTo(106, y + 41);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#b85879";
+          ctx.font = "700 19px system-ui, sans-serif";
+          ctx.fillText(`▶ ${videoInfo.texto}`, 132, y + 37);
+
+          ctx.fillStyle = "#9c828b";
+          ctx.font = "600 15px system-ui, sans-serif";
+          ctx.fillText(`Ábrelo desde el enlace (${videoInfo.dominio})`, 132, y + 61);
+          y += 102;
+        }
+
         if (hasPoll) {
           const total = pollOpts.reduce((a, b) => a + (Number(b.votos) || 0), 0);
           ctx.fillStyle = "#c86787";
@@ -1112,11 +1213,11 @@
             const pct = total > 0 ? Math.round((v / total) * 100) : 0;
             ctx.fillStyle = "#fcf6f8";
             ctx.beginPath();
-            ctx.roundRect(56, y, canvas.width - 112, 42, 12);
+            ctx.roundRect(56, y, contentW, 42, 12);
             ctx.fill();
             ctx.fillStyle = "rgba(244, 147, 178, 0.32)";
             ctx.beginPath();
-            ctx.roundRect(56, y, (canvas.width - 112) * (pct / 100), 42, 12);
+            ctx.roundRect(56, y, contentW * (pct / 100), 42, 12);
             ctx.fill();
             ctx.fillStyle = "#5a4a4f";
             ctx.font = "600 17px system-ui, sans-serif";
@@ -1124,9 +1225,10 @@
             y += 52;
           }
         }
+
         ctx.fillStyle = "#b79da6";
         ctx.font = "600 15px system-ui, sans-serif";
-        ctx.fillText("Muro de confesiones", 56, canvas.height - 48);
+        ctx.fillText("Muro de confesiones", 56, totalHeight - 48);
 
         shareCardDataUrl = canvas.toDataURL("image/png");
         const wrap = document.getElementById("shareCanvasWrap");
@@ -1137,15 +1239,11 @@
       if (hasImg) {
         const img = new Image();
         img.crossOrigin = "anonymous";
-        img.onload = () => {
-          ctx.drawImage(img, 56, y, canvas.width - 112, 210);
-          y += 232;
-          finishRender();
-        };
-        img.onerror = finishRender;
+        img.onload = () => renderConDimensiones(img);
+        img.onerror = () => renderConDimensiones(null);
         img.src = item.imagen_url;
       } else {
-        finishRender();
+        renderConDimensiones(null);
       }
     }
 
