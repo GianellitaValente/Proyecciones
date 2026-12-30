@@ -368,6 +368,19 @@
     }
     .date { font-size: 0.78rem; color: #b79da6; font-weight: 500; }
     .msg { line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.97rem; color: #5a4a4f; padding: 0.15rem 0.2rem; }
+    .feeling-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.65rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      background: #fff3f7;
+      border: 1.5px solid #f4b6ca;
+      color: #b85879;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
     .card-img { display: block; width: 100%; max-height: 380px; object-fit: cover; border-radius: 20px; margin-top: 0.85rem; border: 1.5px solid #f7e3ea; }
     .img-placeholder {
       margin-top: 0.85rem;
@@ -652,6 +665,7 @@
 
     .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.85rem; }
     .tag-row-label { font-size: 0.8rem; font-weight: 700; color: #9c828b; margin-right: 0.2rem; }
+    .status-row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.85rem; }
     .tag-chip {
       background: #fcf6f8;
       color: #8f747d;
@@ -960,8 +974,6 @@
     }
     .wrapped-nav-row { display: flex; justify-content: space-between; gap: 0.5rem; }
     .wrapped-dl-row { display: flex; gap: 0.45rem; flex-wrap: wrap; justify-content: center; }
-
-
   </style>
 </head>
 <body>
@@ -986,6 +998,12 @@
         <button type="button" class="tag-chip" data-tag="Consejo">Consejo</button>
         <button type="button" class="tag-chip" data-tag="Random">Random</button>
         <button type="button" class="tag-chip" data-tag="Amor">Amor</button>
+      </div>
+
+      <div class="status-row" id="statusSelector" role="group" aria-label="Estado personalizable">
+        <span class="tag-row-label">Estado:</span>
+        <input type="text" id="estadoEmoji" placeholder="Emoji (ej. 💋)" maxlength="8" style="width:96px;margin-bottom:0;padding:0.42rem 0.7rem;font-size:0.85rem;" />
+        <input type="text" id="estadoTexto" placeholder="¿Cómo te sientes? (ej. exitada, cansada...)" maxlength="32" style="flex:1;min-width:160px;margin-bottom:0;padding:0.42rem 0.7rem;font-size:0.85rem;" />
       </div>
 
       <label class="poll-toggle">
@@ -1052,7 +1070,6 @@
         <button type="button" class="wrapped-close-ad" id="btnDismissWrappedAd" aria-label="Cerrar anuncio">×</button>
       </div>
     </div>
-
 
     <section class="nav-filters" id="navFilters" aria-label="Navegación y filtros">
       <div class="toolbar">
@@ -1159,7 +1176,6 @@
     </div>
   </div>
 
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://mhipllnqbhjranigbipv.supabase.co";
@@ -1209,12 +1225,12 @@
     let respondiendoA = {};
     let videosActivos = {};
     let confetiDisparado = {};
-    let modoActual = "wall"; // "wall" | "polls" | "mine"
-    let subFiltroMuro = "all"; // "all" | "anon" | "named"
-    let subFiltroEncuestas = "all"; // "all" | "active" | "closed"
-    let subFiltroMias = "all"; // "all" | "anon" | "named"
-    let ordenTiempo = "recent"; // "recent" | "oldest"
-    let soloPopulares = false; // independent toggle
+    let modoActual = "wall";
+    let subFiltroMuro = "all";
+    let subFiltroEncuestas = "all";
+    let subFiltroMias = "all";
+    let ordenTiempo = "recent";
+    let soloPopulares = false;
     let archivoSeleccionado = null;
     let previewUrlActual = null;
     let imgObserver = null;
@@ -1255,7 +1271,7 @@
         canvas.width = 760;
         const ctx = canvas.getContext("2d");
 
-        const contentW = canvas.width - 112; // 648
+        const contentW = canvas.width - 112;
         ctx.font = "600 24px system-ui, sans-serif";
         const words = limpiarTextoSeguro(item.mensaje, 500).split(/\s+/).filter(Boolean);
         const lines = [];
@@ -1423,7 +1439,6 @@
       }
     }
 
-
     const FRASES_CHISME = [
       (link) => `omg mira esto, no lo vas a creer 😭👉 ${link}`,
       (link) => `alerta de chisme!! entra ya antes de que lo borren 👀 ${link}`,
@@ -1510,13 +1525,14 @@
         console.warn("Native mixed share unavailable:", err);
       }
 
-      // Solo cuando no hay compatibilidad con compartir de manera mixta: mostrar Copiar imagen y al lado Copiar link
       pcShareFallback.classList.add("visible");
       setStatus("Este navegador no soporta compartir imagen + link juntos; usa Copiar imagen o Copiar link.");
     });
 
     const draftHintEl = document.getElementById("draftHint");
     const nombreEl = document.getElementById("nombre");
+    const estadoEmojiEl = document.getElementById("estadoEmoji");
+    const estadoTextoEl = document.getElementById("estadoTexto");
     const videoUrlEl = document.getElementById("videoUrl");
     const searchInputEl = document.getElementById("searchInput");
     const btnReadingMode = document.getElementById("btnReadingMode");
@@ -1525,21 +1541,14 @@
     const btnCancelReport = document.getElementById("btnCancelReport");
     const btnSendReport = document.getElementById("btnSendReport");
 
-    // Protección anti-lag / anti-Zalgo / caracteres invisibles
     function limpiarTextoSeguro(texto, maxLen = 500) {
       if (typeof texto !== "string") return "";
       let t = texto
-        // Eliminar caracteres de control salvo salto de línea y tabulador
         .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "")
-        // Eliminar caracteres invisibles / direccionales usados para romper layouts o hilos
         .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u061C\u180E]/g, "");
-      // Anti-Zalgo: máximo 2 marcas combinables seguidas por carácter
       try {
         t = t.replace(/(\p{M}){3,}/gu, (m) => m.slice(0, 2));
-      } catch {
-        // Fallback si el navegador no soporta \p{M}
-      }
-      // Limitar saltos de línea consecutivos a máximo 3
+      } catch {}
       t = t.replace(/\n{4,}/g, "\n\n\n");
       return t.slice(0, maxLen).trim();
     }
@@ -1549,9 +1558,11 @@
         nombre: nombreEl.value,
         mensaje: mensajeEl.value,
         videoUrl: videoUrlEl.value,
-        etiqueta: etiquetaSeleccionada
+        etiqueta: etiquetaSeleccionada,
+        estadoTexto: estadoTextoEl.value,
+        estadoEmoji: estadoEmojiEl.value
       };
-      if (data.nombre || data.mensaje || data.videoUrl) {
+      if (data.nombre || data.mensaje || data.videoUrl || data.estadoTexto || data.estadoEmoji) {
         localStorage.setItem("muro_borrador", JSON.stringify(data));
         draftHintEl.textContent = "Borrador guardado";
       } else {
@@ -1571,13 +1582,15 @@
           charCountEl.textContent = `${mensajeEl.value.length} / 500`;
         }
         if (d.videoUrl) videoUrlEl.value = d.videoUrl;
+        if (d.estadoTexto) estadoTextoEl.value = d.estadoTexto;
+        if (d.estadoEmoji) estadoEmojiEl.value = d.estadoEmoji;
         if (d.etiqueta) {
           etiquetaSeleccionada = d.etiqueta;
           document.querySelectorAll("#tagSelector .tag-chip").forEach(b => {
             b.classList.toggle("active", b.dataset.tag === etiquetaSeleccionada);
           });
         }
-        if (d.mensaje) draftHintEl.textContent = "Borrador restaurado";
+        if (d.mensaje || d.estadoTexto) draftHintEl.textContent = "Borrador restaurado";
       } catch {}
     }
 
@@ -1585,6 +1598,8 @@
       localStorage.removeItem("muro_borrador");
       draftHintEl.textContent = "";
       etiquetaSeleccionada = "";
+      estadoTextoEl.value = "";
+      estadoEmojiEl.value = "";
       document.querySelectorAll("#tagSelector .tag-chip").forEach(b => {
         b.classList.toggle("active", b.dataset.tag === "");
       });
@@ -1594,6 +1609,8 @@
     nombreEl.addEventListener("input", guardarBorrador);
     mensajeEl.addEventListener("input", guardarBorrador);
     videoUrlEl.addEventListener("input", guardarBorrador);
+    estadoTextoEl.addEventListener("input", guardarBorrador);
+    estadoEmojiEl.addEventListener("input", guardarBorrador);
 
     document.querySelectorAll("#tagSelector .tag-chip").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1610,7 +1627,6 @@
         document.querySelectorAll("#tagFilterRow .tag-chip").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         renderizarFeed();
-
       });
     });
 
@@ -2251,7 +2267,7 @@
           if (!busquedaTexto) return true;
           const tokens = normalizarBusqueda(busquedaTexto).split(" ").filter(Boolean);
           if (!tokens.length) return true;
-          const textoConf = normalizarBusqueda(`${item.mensaje || ""} ${item.nombre || ""} ${item.etiqueta || ""}`);
+          const textoConf = normalizarBusqueda(`${item.mensaje || ""} ${item.nombre || ""} ${item.etiqueta || ""} ${item.estado_texto || ""}`);
           const reps = respuestasPorConf[String(item.id)] || [];
           const textoReps = reps.map(r => normalizarBusqueda(`${r.mensaje || ""} ${r.nombre || ""}`)).join(" ");
           const corpus = `${textoConf} ${textoReps}`;
@@ -2296,6 +2312,11 @@
           ? `<span class="pop-badge" title="${rxTotal} reacciones · ${repTotal} respuestas">★ ${popTotal} (${rxTotal}·${repTotal})</span>`
           : "";
         const tagHtml = item.etiqueta ? `<span class="post-tag">${escaparHTML(item.etiqueta)}</span>` : "";
+        const estadoTextoLimpio = limpiarTextoSeguro(item.estado_texto || "", 32);
+        const estadoEmojiLimpio = limpiarTextoSeguro(item.estado_emoji || "", 8);
+        const estadoHtml = estadoTextoLimpio
+          ? `<div class="feeling-pill">Estado: ${escaparHTML(estadoTextoLimpio)}${estadoEmojiLimpio ? ` ${escaparHTML(estadoEmojiLimpio)}` : ""}</div>`
+          : "";
         const esDestacado = postDestacadoId && String(item.id) === String(postDestacadoId);
         const imgHtml = esUrlSegura(item.imagen_url)
           ? (modoLectura
@@ -2321,6 +2342,7 @@
               </div>
             </div>
             <div class="msg">${escaparHTML(limpiarTextoSeguro(item.mensaje, 500))}</div>
+            ${estadoHtml}
             ${imgHtml}
             ${videoHtml}
             ${renderEncuesta(item, votosLocales)}
@@ -2736,7 +2758,7 @@
       confesionesCache = data || [];
       await cargarRespuestas(confesionesCache.map(c => c.id));
       renderizarFeed();
-evaluarWrappedAutoAd();
+      evaluarWrappedAutoAd();
       if (postDestacadoId) {
         const el = document.getElementById(`post-${postDestacadoId}`);
         if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2958,6 +2980,10 @@ evaluarWrappedAutoAd();
         return;
       }
 
+      const estadoTexto = limpiarTextoSeguro(estadoTextoEl.value, 32) || null;
+      const estadoEmojiRaw = limpiarTextoSeguro(estadoEmojiEl.value, 8);
+      const estadoEmoji = estadoTexto ? (estadoEmojiRaw || "✨") : null;
+
       const videoRaw = document.getElementById("videoUrl").value.trim();
       let videoUrl = null;
       if (videoRaw) {
@@ -3003,6 +3029,8 @@ evaluarWrappedAutoAd();
           nombre: nombre || null,
           mensaje,
           etiqueta: etiquetaSeleccionada || null,
+          estado_texto: estadoTexto,
+          estado_emoji: estadoEmoji,
           imagen_url: imagenUrl,
           video_url: videoUrl,
           autor_key: votanteKey,
@@ -3040,7 +3068,7 @@ evaluarWrappedAutoAd();
     function obtenerVentanaWrapped() {
       const ahora = new Date();
       const anio = ahora.getFullYear();
-      const mes = ahora.getMonth(); // 11 = diciembre
+      const mes = ahora.getMonth();
       const dia = ahora.getDate();
       const forzado = new URLSearchParams(window.location.search).get("wrapped") === "1";
       const enVentana = mes === 11 && (dia === 30 || dia === 31);
@@ -3244,7 +3272,6 @@ evaluarWrappedAutoAd();
             lineas.push(actual);
             actual = p;
           } else {
-            // Palabra gigante sin espacios: partirla por caracteres
             let trozo = "";
             for (const ch of p) {
               if (ctx.measureText(trozo + ch).width > maxWidth) {
@@ -3294,7 +3321,6 @@ evaluarWrappedAutoAd();
       const headerH = 92;
       const footerH = 54;
 
-      // Canvas temporal solo para medir líneas con exactitud
       const tmpCanvas = document.createElement("canvas");
       const tmpCtx = tmpCanvas.getContext("2d");
       tmpCtx.font = "600 20px system-ui, sans-serif";
@@ -3303,7 +3329,6 @@ evaluarWrappedAutoAd();
         const quoteLines = envolverTextoCanvas(tmpCtx, s.quote, innerW, 6);
         const quoteLineH = 28;
         const quoteBlockH = quoteLines.length ? quoteLines.length * quoteLineH + 10 : 0;
-        // Encabezado + big + title + quote
         const cardH = cardPadTop + 26 + 56 + 38 + quoteBlockH + cardPadBottom;
         return { s, quoteLines, quoteLineH, cardH };
       });
@@ -3374,7 +3399,6 @@ evaluarWrappedAutoAd();
       a.click();
     }
 
-
     function evaluarWrappedAutoAd() {
       const { anio, anioSaludo, enVentana, forzado } = obtenerVentanaWrapped();
       const claveDismiss = `muro_wrapped_ad_cerrado_${anio}`;
@@ -3440,9 +3464,7 @@ evaluarWrappedAutoAd();
     });
     document.getElementById("btnDownloadCollagePng").addEventListener("click", descargarCollageWrapped);
 
-
     cargarConfesiones();
-
   </script>
 </body>
 </html>
