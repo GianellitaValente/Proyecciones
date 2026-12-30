@@ -993,7 +993,6 @@
       </div>
       <div class="tag-row" id="tagSelector" role="group" aria-label="Etiqueta de la confesión">
         <span class="tag-row-label">Etiqueta:</span>
-        <button type="button" class="tag-chip active" data-tag="">Ninguna</button>
         <button type="button" class="tag-chip" data-tag="Desahogo">Desahogo</button>
         <button type="button" class="tag-chip" data-tag="Consejo">Consejo</button>
         <button type="button" class="tag-chip" data-tag="Random">Random</button>
@@ -1601,7 +1600,7 @@
       estadoTextoEl.value = "";
       estadoEmojiEl.value = "";
       document.querySelectorAll("#tagSelector .tag-chip").forEach(b => {
-        b.classList.toggle("active", b.dataset.tag === "");
+        b.classList.remove("active");
       });
     }
 
@@ -1614,18 +1613,22 @@
 
     document.querySelectorAll("#tagSelector .tag-chip").forEach(btn => {
       btn.addEventListener("click", () => {
-        etiquetaSeleccionada = btn.dataset.tag;
-        document.querySelectorAll("#tagSelector .tag-chip").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
+        const tag = btn.dataset.tag || "";
+        etiquetaSeleccionada = etiquetaSeleccionada === tag ? "" : tag;
+        document.querySelectorAll("#tagSelector .tag-chip").forEach(b => {
+          b.classList.toggle("active", (b.dataset.tag || "") === etiquetaSeleccionada && etiquetaSeleccionada !== "");
+        });
         guardarBorrador();
       });
     });
 
     document.querySelectorAll("#tagFilterRow .tag-chip").forEach(btn => {
       btn.addEventListener("click", () => {
-        filtroEtiqueta = btn.dataset.filterTag;
-        document.querySelectorAll("#tagFilterRow .tag-chip").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
+        const tag = btn.dataset.filterTag || "";
+        filtroEtiqueta = (tag === "" || filtroEtiqueta === tag) ? "" : tag;
+        document.querySelectorAll("#tagFilterRow .tag-chip").forEach(b => {
+          b.classList.toggle("active", (b.dataset.filterTag || "") === filtroEtiqueta);
+        });
         renderizarFeed();
       });
     });
