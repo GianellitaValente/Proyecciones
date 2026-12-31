@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -4096,16 +4096,33 @@ async function obtenerCredencialesHash() {
       } else if (adminTabActual === "sanction") {
         adminTabContent.innerHTML = `
           <input type="text" id="adminSancKey" placeholder="autor_key a sancionar" />
-          <input type="number" id="adminSancHours" placeholder="Horas (ej. 24)" value="24" style="width:100%;margin-bottom:0.5rem;" />
+          <div style="display:flex;gap:0.45rem;margin-bottom:0.5rem;">
+            <input type="number" id="adminSancAmount" min="1" step="1" value="24" placeholder="Cantidad" style="flex:1;margin-bottom:0;" />
+            <select id="adminSancUnit" style="width:155px;margin-bottom:0;">
+              <option value="1">Segundos</option>
+              <option value="60">Minutos</option>
+              <option value="3600" selected>Horas</option>
+              <option value="86400">Días</option>
+              <option value="2592000">Meses (30d)</option>
+            </select>
+          </div>
+          <input type="text" id="adminSancReason" placeholder="Motivo (opcional)" maxlength="120" />
           <button type="button" class="reply-send" id="btnSaveAdminSanction">Aplicar sanción</button>
         `;
       }
     }
 
+    adminTabContent.addEventListener("keydown", (e) => {
+      if (e.target.id === "adminSancAmount" && ["-", "+", "e", "E", "."].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+
     adminTabContent.addEventListener("click", async (e) => {
       const resBtn = e.target.closest("[data-admin-resolve]");
       if (resBtn) {
-        const { error } = await db.rpc("admin_resolver_reporte", { ...(await obtenerCredencialesHash()), p_reporte_id: Number(reporteId), p_estado: "resuelto" });
+        const reporteId = Number(resBtn.dataset.adminResolve);
+        const { error } = await db.rpc("admin_resolver_reporte", { ...(await obtenerCredencialesHash()), p_reporte_id: reporteId, p_estado: "resuelto" });
         if (error) { setStatus("No se pudo resolver el reporte.", true); return; }
         renderAdminTab();
         return;
@@ -4123,32 +4140,52 @@ async function obtenerCredencialesHash() {
         return;
       }
       if (e.target.id === "btnSaveAdminTicker") {
-        const val = document.getElementById("adminTickerInput").value.trim() || null;
-        const { error } = await db.rpc("admin_set_ticker", { ...(await obtenerCredencialesHash()), p_manual_text: manualText || null, p_auto_enabled: Boolean(autoEnabled) });
+        const manualText = document.getElementById("adminTickerInput").value.trim() || null;
+        const autoEnabled = !manualText;
+        const { error } = await db.rpc("admin_set_ticker", { ...(await obtenerCredencialesHash()), p_manual_text: manualText, p_auto_enabled: autoEnabled });
         if (error) { setStatus("No se pudo guardar el ticker.", true); return; }
-        tickerManual = val;
+        tickerManual = manualText;
         actualizarTicker();
         setStatus("Ticker actualizado.");
       }
       if (e.target.id === "btnSaveAdminLink") {
-        const a = document.getElementById("adminKeyA").value.trim();
-        const b = document.getElementById("adminKeyB").value.trim();
-        if (!a || !b) { setStatus("Completa ambas claves para vincular.", true); return; }
-        const { error } = await db.rpc("admin_vincular_identidad", { ...(await obtenerCredencialesHash()), p_autor_key: autorKey, p_grupo_id: grupoId, p_etiqueta: etiqueta || "" });
+        const autorKey = document.getElementById("adminKeyA").value.trim();
+        const grupoId = document.getElementById("adminKeyB").value.trim();
+        if (!autorKey || !grupoId) { setStatus("Completa ambas claves para vincular.", true); return; }
+        const { error } = await db.rpc("admin_vincular_identidad", { ...(await obtenerCredencialesHash()), p_autor_key: autorKey, p_grupo_id: grupoId, p_etiqueta: "" });
         if (error) { setStatus("No se pudieron vincular las identidades.", true); return; }
         await cargarConfesiones();
         setStatus("Identidades vinculadas.");
       }
       if (e.target.id === "btnSaveAdminSanction") {
-        const k = document.getElementById("adminSancKey").value.trim();
-        const h = Number(document.getElementById("adminSancHours").value) || 24;
-        if (!k) { setStatus("Ingresa un autor_key para sancionar.", true); return; }
-        const { error } = await db.rpc("admin_sancionar_autor", { ...(await obtenerCredencialesHash()), p_autor_key: autorKey, p_motivo: motivo || "Moderacion", p_dias: Number(dias || 7) });
+        const autorKey = document.getElementById("adminSancKey").value.trim();
+        const amountEl = document.getElementById("adminSancAmount");
+        const unitEl = document.getElementById("adminSancUnit");
+        const reasonEl = document.getElementById("adminSancReason");
+        const cantidad = Math.floor(Number(amountEl?.value));
+        const multiplicador = Number(unitEl?.value) || 3600;
+        const motivo = (reasonEl?.value || "").trim() || "Moderacion";
+        if (!autorKey) { setStatus("Ingresa un autor_key para sancionar.", true); return; }
+        if (!Number.isFinite(cantidad) || cantidad < 1) {
+          if (amountEl) amountEl.value = "1";
+          setStatus("La duración debe ser de al menos 1 unidad (sin 0 ni negativos).", true);
+          return;
+        }
+        const segundos = cantidad * multiplicador;
+        const diasCalculados = Math.max(1, Math.ceil(segundos / 86400));
+        const { error } = await db.rpc("admin_sancionar_autor", {
+          ...(await obtenerCredencialesHash()),
+          p_autor_key: autorKey,
+          p_motivo: motivo,
+          p_segundos: segundos,
+          p_dias: diasCalculados
+        });
         if (error) { setStatus("No se pudo aplicar la sanción.", true); return; }
         await cargarConfesiones();
-        setStatus("Sanción aplicada.");
+        setStatus(`Sanción aplicada (${cantidad} ${unitEl.selectedOptions[0].text.toLowerCase()}).`);
       }
     });
   </script>
 </body>
 </html>
+
