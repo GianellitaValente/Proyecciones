@@ -2905,7 +2905,7 @@
     });
 
     feed.addEventListener("click", async (e) => {
-      const toggleEditTagBtn = e.target.closest("[data-toggle-edit-tag]");
+            const toggleEditTagBtn = e.target.closest("[data-toggle-edit-tag]");
       if (toggleEditTagBtn) {
         const cid = toggleEditTagBtn.dataset.toggleEditTag;
         editandoTagId = String(editandoTagId) === String(cid) ? null : cid;
@@ -2920,20 +2920,28 @@
         const target = confesionesCache.find(c => String(c.id) === String(cid));
         if (!target || !esMia(target)) return;
         saveTagBtn.disabled = true;
-        const { error } = await db
+        const idFiltro = Number.isNaN(Number(cid)) ? cid : Number(cid);
+        const { data: updatedRows, error } = await db
           .from("confesiones")
           .update({ etiqueta: nuevoTag })
-          .eq("id", Number.isNaN(Number(cid)) ? cid : Number(cid))
-          .eq("autor_key", votanteKey);
+          .eq("id", idFiltro)
+          .eq("autor_key", votanteKey)
+          .select("id, etiqueta");
         saveTagBtn.disabled = false;
         if (error) {
           console.error("Update tag error:", error);
           setStatus("No se pudo actualizar la etiqueta.", true);
-        } else {
-          target.etiqueta = nuevoTag;
-          editandoTagId = null;
-          setStatus(nuevoTag ? `Etiqueta actualizada a "${nuevoTag}".` : "Etiqueta quitada.");
+          renderizarFeed();
+          return;
         }
+        if (!updatedRows || updatedRows.length === 0) {
+          setStatus("No se guardó en el servidor (revisa autor_key o política RLS de UPDATE).", true);
+          renderizarFeed();
+          return;
+        }
+        target.etiqueta = updatedRows[0].etiqueta ?? null;
+        editandoTagId = null;
+        setStatus(nuevoTag ? `Etiqueta actualizada a "${nuevoTag}".` : "Etiqueta quitada.");
         renderizarFeed();
         return;
       }
