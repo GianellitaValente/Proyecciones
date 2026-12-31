@@ -3979,6 +3979,25 @@
     const adminPanel = document.getElementById("adminPanel");
     const adminTabContent = document.getElementById("adminTabContent");
 
+    async function sha256Hex(texto) {
+  const buf = new TextEncoder().encode(String(texto ?? ""));
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function obtenerCredencialesHash() {
+  const u = (typeof adminUserSesion === "string" && adminUserSesion)
+    ? adminUserSesion
+    : (sessionStorage.getItem("muro_admin_user") || "");
+  const p = (typeof adminPassSesion === "string" && adminPassSesion)
+    ? adminPassSesion
+    : (sessionStorage.getItem("muro_admin_pass") || "");
+  return {
+    p_usuario_hash: await sha256Hex(u),
+    p_password_hash: await sha256Hex(p)
+  };
+}
+
     let adminUserSesion = sessionStorage.getItem("muro_admin_user") || "";
     let adminPassSesion = sessionStorage.getItem("muro_admin_pass") || "";
 
@@ -4018,10 +4037,7 @@
         return;
       }
 
-      const { data, error } = await db.rpc("verificar_admin_login", {
-        p_usuario: user,
-        p_password: pass
-      });
+      const { data, error } = await db.rpc("verificar_admin", { p_usuario_hash: await sha256Hex(user), p_password_hash: await sha256Hex(pass) });
 
       if (error || !data) {
         setStatus("Usuario o clave de moderador incorrectos.", true);
@@ -4088,11 +4104,7 @@
     adminTabContent.addEventListener("click", async (e) => {
       const resBtn = e.target.closest("[data-admin-resolve]");
       if (resBtn) {
-        const { error } = await db.rpc("admin_resolver_reporte", {
-          p_usuario: adminUserSesion,
-          p_password: adminPassSesion,
-          p_reporte_id: Number(resBtn.dataset.adminResolve)
-        });
+        const { error } = await db.rpc("admin_resolver_reporte", { ...(await obtenerCredencialesHash()), p_reporte_id: Number(reporteId), p_estado: "resuelto" });
         if (error) { setStatus("No se pudo resolver el reporte.", true); return; }
         renderAdminTab();
         return;
@@ -4111,11 +4123,7 @@
       }
       if (e.target.id === "btnSaveAdminTicker") {
         const val = document.getElementById("adminTickerInput").value.trim() || null;
-        const { error } = await db.rpc("admin_set_ticker", {
-          p_usuario: adminUserSesion,
-          p_password: adminPassSesion,
-          p_texto: val
-        });
+        const { error } = await db.rpc("admin_set_ticker", { ...(await obtenerCredencialesHash()), p_manual_text: manualText || null, p_auto_enabled: Boolean(autoEnabled) });
         if (error) { setStatus("No se pudo guardar el ticker.", true); return; }
         tickerManual = val;
         actualizarTicker();
@@ -4125,12 +4133,7 @@
         const a = document.getElementById("adminKeyA").value.trim();
         const b = document.getElementById("adminKeyB").value.trim();
         if (!a || !b) { setStatus("Completa ambas claves para vincular.", true); return; }
-        const { error } = await db.rpc("admin_vincular_identidad", {
-          p_usuario: adminUserSesion,
-          p_password: adminPassSesion,
-          p_autor_key: a,
-          p_grupo_key: b
-        });
+        const { error } = await db.rpc("admin_vincular_identidad", { ...(await obtenerCredencialesHash()), p_autor_key: autorKey, p_grupo_id: grupoId, p_etiqueta: etiqueta || "" });
         if (error) { setStatus("No se pudieron vincular las identidades.", true); return; }
         await cargarConfesiones();
         setStatus("Identidades vinculadas.");
@@ -4139,12 +4142,7 @@
         const k = document.getElementById("adminSancKey").value.trim();
         const h = Number(document.getElementById("adminSancHours").value) || 24;
         if (!k) { setStatus("Ingresa un autor_key para sancionar.", true); return; }
-        const { error } = await db.rpc("admin_sancionar_autor", {
-          p_usuario: adminUserSesion,
-          p_password: adminPassSesion,
-          p_autor_key: k,
-          p_horas: h
-        });
+        const { error } = await db.rpc("admin_sancionar_autor", { ...(await obtenerCredencialesHash()), p_autor_key: autorKey, p_motivo: motivo || "Moderacion", p_dias: Number(dias || 7) });
         if (error) { setStatus("No se pudo aplicar la sanción.", true); return; }
         await cargarConfesiones();
         setStatus("Sanción aplicada.");
