@@ -40,7 +40,191 @@
         #fbf9fa;
     }
 
-    .container { max-width: 640px; margin: 0 auto; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .page-layout {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 640px) 310px;
+      gap: 1.4rem;
+      align-items: start;
+      justify-content: center;
+    }
+    .main-col { min-width: 0; width: 100%; }
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: sticky;
+      top: 1.2rem;
+    }
+    @media (max-width: 960px) {
+      .page-layout {
+        grid-template-columns: minmax(0, 640px);
+        gap: 1.1rem;
+      }
+      .side-col {
+        position: static;
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .side-card {
+      background: linear-gradient(160deg, #ffffff 0%, #fff7fa 100%);
+      border: 1.8px solid #f6d8e3;
+      border-radius: 26px;
+      padding: 1.1rem 1.15rem;
+      box-shadow: 0 10px 26px rgba(234, 168, 190, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+    .side-card::before {
+      content: "🍓 🌸 ✦ ✨ 🌸";
+      position: absolute;
+      top: 6px;
+      right: 12px;
+      font-size: 0.72rem;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .side-card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #c85c80;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.25rem;
+    }
+    .side-card-sub {
+      font-size: 0.74rem;
+      color: #9e7d88;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      line-height: 1.35;
+    }
+    .top5-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .top5-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: #fcf6f8;
+      border: 1.5px solid #f3dae3;
+      border-radius: 16px;
+      padding: 0.5rem 0.7rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .top5-row:hover {
+      transform: translateY(-1px);
+      border-color: #f4b6ca;
+    }
+    .top5-row.rank-1 {
+      background: linear-gradient(135deg, #fff1f6 0%, #ffe6f0 100%);
+      border-color: #f4a4be;
+    }
+    .top5-left {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+    .top5-medal {
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .top5-name {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #6b4552;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .top5-score {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #d45d82;
+      background: #ffffff;
+      border: 1px solid #f4c6d5;
+      border-radius: 999px;
+      padding: 0.18rem 0.52rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .most-active-box {
+      background: linear-gradient(135deg, #f4f9e8 0%, #fff4f8 100%);
+      border: 1.8px dashed #d6e4b8;
+      border-radius: 24px;
+      padding: 0.95rem 1.05rem;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(155, 184, 102, 0.14);
+    }
+    .active-deco {
+      font-size: 0.9rem;
+      letter-spacing: 0.25rem;
+      margin-bottom: 0.25rem;
+    }
+    .active-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6f8a3e;
+      margin-bottom: 0.35rem;
+    }
+    .active-name {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #b84a70;
+      word-break: break-word;
+    }
+    .active-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #7c626a;
+      margin-top: 0.2rem;
+    }
+    .side-empty {
+      font-size: 0.78rem;
+      color: #b396a0;
+      text-align: center;
+      padding: 0.5rem 0.2rem;
+      font-weight: 600;
+    }
+
+    .edit-tag-btn {
+      background: #f5f0ff;
+      border: 1px solid #dfd0ff;
+      color: #7c5cbf;
+      border-radius: 999px;
+      padding: 0.16rem 0.52rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .edit-tag-btn:hover {
+      background: #ebe0ff;
+      border-color: #c6adf8;
+    }
+    .edit-tag-panel {
+      display: flex;
+      gap: 0.32rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 0.45rem;
+      padding: 0.5rem 0.65rem;
+      background: #fcf6f8;
+      border: 1.5px dashed #f3dae3;
+      border-radius: 16px;
+    }
+
 
     .hero {
       background: linear-gradient(135deg, #f9b8cc 0%, #f7d1de 100%);
@@ -978,7 +1162,9 @@
 </head>
 <body>
   <div class="container">
-    <header class="hero">
+    <div class="page-layout">
+      <div class="main-col">
+        <header class="hero">
       <div class="hero-badge">Espacio seguro</div>
       <h1>Muro de confesiones</h1>
       <p class="sub">Escribe lo que quieras. El nombre es opcional y puedes revisar tus confesiones en este navegador.</p>
@@ -997,6 +1183,11 @@
         <button type="button" class="tag-chip" data-tag="Consejo">Consejo</button>
         <button type="button" class="tag-chip" data-tag="Random">Random</button>
         <button type="button" class="tag-chip" data-tag="Amor">Amor</button>
+        <button type="button" class="tag-chip" data-tag="Vlog">Vlog</button>
+        <button type="button" class="tag-chip" data-tag="Mi día">Mi día</button>
+        <button type="button" class="tag-chip" data-tag="Anécdota">Anécdota</button>
+        <button type="button" class="tag-chip" data-tag="Chisme">Chisme</button>
+        <button type="button" class="tag-chip" data-tag="Pregunta">Pregunta</button>
       </div>
 
       <div class="status-row" id="statusSelector" role="group" aria-label="Estado personalizable">
@@ -1099,11 +1290,35 @@
         <button type="button" class="tag-chip" data-filter-tag="Consejo">Consejo</button>
         <button type="button" class="tag-chip" data-filter-tag="Random">Random</button>
         <button type="button" class="tag-chip" data-filter-tag="Amor">Amor</button>
+        <button type="button" class="tag-chip" data-filter-tag="Vlog">Vlog</button>
+        <button type="button" class="tag-chip" data-filter-tag="Mi día">Mi día</button>
+        <button type="button" class="tag-chip" data-filter-tag="Anécdota">Anécdota</button>
+        <button type="button" class="tag-chip" data-filter-tag="Chisme">Chisme</button>
+        <button type="button" class="tag-chip" data-filter-tag="Pregunta">Pregunta</button>
       </div>
     </section>
 
     <div class="feed" id="feed">
       <div class="empty">Cargando confesiones...</div>
+    </div>
+      </div>
+
+      <aside class="side-col" aria-label="Rankings del muro">
+        <section class="side-card" id="top5Card">
+          <div class="side-card-title">🍓 Top 5 más populares 🌸</div>
+          <div class="side-card-sub">Personas con nickname que juntaron más reacciones ✨</div>
+          <div class="top5-list" id="top5List">
+            <div class="side-empty">Calculando ranking...</div>
+          </div>
+        </section>
+
+        <section class="most-active-box" id="mostActiveCard">
+          <div class="active-deco">🌼 ✦ 🍓 ✦ 🌼</div>
+          <div class="active-label">Más activ@ del muro</div>
+          <div class="active-name" id="mostActiveName">—</div>
+          <div class="active-count" id="mostActiveCount">Solo nicknames participan</div>
+        </section>
+      </aside>
     </div>
   </div>
 
@@ -1244,6 +1459,8 @@
     let postDestacadoId = new URLSearchParams(window.location.search).get("post");
     let shareCardDataUrl = null;
     let shareCardLink = "";
+    let editandoTagId = null;
+    const ETIQUETAS_DISPONIBLES = ["Desahogo", "Consejo", "Random", "Amor", "Vlog", "Mi día", "Anécdota", "Chisme", "Pregunta"];
 
     function describirVideoTarjeta(url) {
       if (!url || !esUrlSegura(url)) return null;
@@ -1302,12 +1519,19 @@
           }
         }
 
+        const estadoTextoCard = limpiarTextoSeguro(item.estado_texto || "", 32);
+        const estadoEmojiCard = limpiarTextoSeguro(item.estado_emoji || "", 8);
+        const estadoLabelCard = estadoTextoCard
+          ? `Estado: ${estadoTextoCard}${estadoEmojiCard ? ` ${estadoEmojiCard}` : ""}`
+          : "";
+
         const textBlockH = Math.max(1, lines.length) * 34 + 18;
+        const estadoBlockH = estadoLabelCard ? 54 : 0;
         const imgBlockH = imgObj ? imgDrawH + 28 : 0;
         const videoBlockH = videoInfo ? 104 : 0;
         const pollBlockH = hasPoll ? (42 + pollOpts.length * 54 + 16) : 0;
         const cardBottomPad = 82;
-        const totalHeight = Math.max(260, 128 + textBlockH + imgBlockH + videoBlockH + pollBlockH + cardBottomPad);
+        const totalHeight = Math.max(260, 128 + textBlockH + estadoBlockH + imgBlockH + videoBlockH + pollBlockH + cardBottomPad);
 
         canvas.height = totalHeight;
 
@@ -1338,7 +1562,25 @@
           ctx.fillText(l, 56, y);
           y += 34;
         }
-        y += 14;
+        y += 10;
+
+        if (estadoLabelCard) {
+          ctx.font = "700 18px system-ui, sans-serif";
+          const pillTextW = ctx.measureText(estadoLabelCard).width;
+          const pillW = Math.min(contentW, pillTextW + 34);
+          ctx.fillStyle = "#fff3f7";
+          ctx.beginPath();
+          ctx.roundRect(56, y, pillW, 38, 19);
+          ctx.fill();
+          ctx.strokeStyle = "#f4b6ca";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(56, y, pillW, 38, 19);
+          ctx.stroke();
+          ctx.fillStyle = "#b85879";
+          ctx.fillText(estadoLabelCard, 73, y + 25);
+          y += 52;
+        }
 
         if (imgObj) {
           const imgX = 56 + (contentW - imgDrawW) / 2;
@@ -2232,9 +2474,62 @@
       nodos.forEach(n => imgObserver.observe(n));
     }
 
+    function renderizarRankings() {
+      const top5List = document.getElementById("top5List");
+      const mostActiveName = document.getElementById("mostActiveName");
+      const mostActiveCount = document.getElementById("mostActiveCount");
+      if (!top5List || !mostActiveName || !mostActiveCount) return;
+
+      const statsPorNick = new Map();
+      for (const c of confesionesCache) {
+        if (!tieneNombre(c.nombre)) continue;
+        const nick = c.nombre.trim();
+        const key = nick.toLowerCase();
+        const prev = statsPorNick.get(key) || { nick, rx: 0, posts: 0 };
+        prev.posts += 1;
+        if (c.reacciones && typeof c.reacciones === "object") {
+          prev.rx += Object.values(c.reacciones).reduce((a, b) => a + (Number(b) || 0), 0);
+        }
+        statsPorNick.set(key, prev);
+      }
+
+      const lista = Array.from(statsPorNick.values());
+      const top5 = lista
+        .filter(x => x.rx > 0)
+        .sort((a, b) => b.rx - a.rx || b.posts - a.posts)
+        .slice(0, 5);
+
+      const medallas = ["👑", "🍓", "🌸", "✨", "⭐"];
+      if (!top5.length) {
+        top5List.innerHTML = `<div class="side-empty">Usa un nickname para aparecer aquí 🍓</div>`;
+      } else {
+        top5List.innerHTML = top5.map((p, i) => `
+          <div class="top5-row ${i === 0 ? "rank-1" : ""}">
+            <div class="top5-left">
+              <span class="top5-medal">${medallas[i] || "✨"}</span>
+              <span class="top5-name" title="${escaparHTML(p.nick)}">${escaparHTML(p.nick)}</span>
+            </div>
+            <span class="top5-score">${p.rx} ♡</span>
+          </div>
+        `).join("");
+      }
+
+      const masActivo = lista
+        .sort((a, b) => b.posts - a.posts || b.rx - a.rx)[0];
+
+      if (!masActivo) {
+        mostActiveName.textContent = "—";
+        mostActiveCount.textContent = "Pon un nickname para participar";
+      } else {
+        mostActiveName.textContent = masActivo.nick;
+        mostActiveCount.textContent = `${masActivo.posts} ${masActivo.posts === 1 ? "publicación" : "publicaciones"}`;
+      }
+    }
+
     function renderizarFeed() {
       actualizarContadorMias();
       actualizarBannerNotif();
+      renderizarRankings();
       const votosLocales = leerMapaLocal("muro_votos_emitidos");
       const reaccionesLocales = leerMapaLocal("muro_reacciones_emitidas");
 
@@ -2315,6 +2610,15 @@
           ? `<span class="pop-badge" title="${rxTotal} reacciones · ${repTotal} respuestas">★ ${popTotal} (${rxTotal}·${repTotal})</span>`
           : "";
         const tagHtml = item.etiqueta ? `<span class="post-tag">${escaparHTML(item.etiqueta)}</span>` : "";
+        const editTagBtnHtml = soyAutor
+          ? `<button type="button" class="edit-tag-btn" data-toggle-edit-tag="${escaparHTML(String(item.id))}">${item.etiqueta ? "✎ Editar etiqueta" : "+ Etiqueta"}</button>`
+          : "";
+        const editTagPanelHtml = (soyAutor && String(editandoTagId) === String(item.id))
+          ? `<div class="edit-tag-panel">
+               <button type="button" class="tag-chip ${!item.etiqueta ? "active" : ""}" data-save-tag-conf="${escaparHTML(String(item.id))}" data-save-tag-val="">Sin etiqueta</button>
+               ${ETIQUETAS_DISPONIBLES.map(t => `<button type="button" class="tag-chip ${item.etiqueta === t ? "active" : ""}" data-save-tag-conf="${escaparHTML(String(item.id))}" data-save-tag-val="${escaparHTML(t)}">${escaparHTML(t)}</button>`).join("")}
+             </div>`
+          : "";
         const estadoTextoLimpio = limpiarTextoSeguro(item.estado_texto || "", 32);
         const estadoEmojiLimpio = limpiarTextoSeguro(item.estado_emoji || "", 8);
         const estadoHtml = estadoTextoLimpio
@@ -2338,12 +2642,14 @@
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
                 ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
                 ${tagHtml}
+                ${editTagBtnHtml}
                 ${popBadgeHtml}
               </div>
               <div class="card-header-right">
                 <span class="date">${formatearFecha(item.creado_en)}</span>
               </div>
             </div>
+            ${editTagPanelHtml}
             <div class="msg">${escaparHTML(limpiarTextoSeguro(item.mensaje, 500))}</div>
             ${estadoHtml}
             ${imgHtml}
@@ -2481,6 +2787,39 @@
     });
 
     feed.addEventListener("click", async (e) => {
+      const toggleEditTagBtn = e.target.closest("[data-toggle-edit-tag]");
+      if (toggleEditTagBtn) {
+        const cid = toggleEditTagBtn.dataset.toggleEditTag;
+        editandoTagId = String(editandoTagId) === String(cid) ? null : cid;
+        renderizarFeed();
+        return;
+      }
+
+      const saveTagBtn = e.target.closest("[data-save-tag-conf]");
+      if (saveTagBtn) {
+        const cid = saveTagBtn.dataset.saveTagConf;
+        const nuevoTag = saveTagBtn.dataset.saveTagVal || null;
+        const target = confesionesCache.find(c => String(c.id) === String(cid));
+        if (!target || !esMia(target)) return;
+        saveTagBtn.disabled = true;
+        const { error } = await db
+          .from("confesiones")
+          .update({ etiqueta: nuevoTag })
+          .eq("id", Number.isNaN(Number(cid)) ? cid : Number(cid))
+          .eq("autor_key", votanteKey);
+        saveTagBtn.disabled = false;
+        if (error) {
+          console.error("Update tag error:", error);
+          setStatus("No se pudo actualizar la etiqueta.", true);
+        } else {
+          target.etiqueta = nuevoTag;
+          editandoTagId = null;
+          setStatus(nuevoTag ? `Etiqueta actualizada a "${nuevoTag}".` : "Etiqueta quitada.");
+        }
+        renderizarFeed();
+        return;
+      }
+
       const expandBtn = e.target.closest("[data-expand-hilo]");
       if (expandBtn) {
         hilosExpandidos[expandBtn.dataset.expandHilo] = true;
