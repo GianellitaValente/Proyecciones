@@ -1158,12 +1158,88 @@
     }
     .wrapped-nav-row { display: flex; justify-content: space-between; gap: 0.5rem; }
     .wrapped-dl-row { display: flex; gap: 0.45rem; flex-wrap: wrap; justify-content: center; }
+
+    .ticker-bar {
+      background: linear-gradient(90deg, #fff0f5 0%, #ffe6f0 50%, #f5ecff 100%);
+      border: 1.5px solid #f4b6ca;
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      margin-bottom: 1rem;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      box-shadow: 0 6px 16px rgba(244, 147, 178, 0.14);
+    }
+    .ticker-badge {
+      background: #f493b2;
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .ticker-track {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #8c4861;
+      flex: 1;
+    }
+    .admin-trigger-btn {
+      background: #fcf6f8;
+      border: 1.5px solid #f3dae3;
+      color: #9c828b;
+      border-radius: 999px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .admin-trigger-btn:hover { border-color: #f493b2; color: #c85c80; }
+    .admin-panel {
+      display: none;
+      margin-top: 0.75rem;
+      padding: 0.9rem;
+      border-radius: 18px;
+      background: #fff7fa;
+      border: 1.5px dashed #f2a4be;
+    }
+    .admin-panel.open { display: block; }
+    .admin-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .admin-item {
+      background: #ffffff;
+      border: 1px solid #f3dae3;
+      border-radius: 14px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.82rem;
+    }
+    .homonym-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      background: #fff7e6;
+      border: 1px solid #ffd591;
+      color: #9c6200;
+    }
+
   </style>
 </head>
 <body>
   <div class="container">
     <div class="page-layout">
       <div class="main-col">
+
+        <div class="ticker-bar" id="tickerBar" role="region" aria-label="Avisos del muro">
+          <span class="ticker-badge">AVISO</span>
+          <div class="ticker-track" id="tickerText">Cargando avisos...</div>
+        </div>
+
         <header class="hero">
       <div class="hero-badge">Espacio seguro</div>
       <h1>Muro de confesiones</h1>
@@ -1376,7 +1452,7 @@
         </div>
       </div>
 
-      <div class="wrapped-slide" id="wrappedSlide"></div>
+<div class="wrapped-slide" id="wrappedSlide"></div>
 
       <div class="wrapped-nav-row">
         <button type="button" class="mini-btn" id="btnWrappedPrev">← Anterior</button>
@@ -1386,6 +1462,31 @@
       <div class="wrapped-dl-row">
         <button type="button" class="mini-btn pink" id="btnDownloadSlidePng">Descargar esta slide (PNG)</button>
         <button type="button" class="wrapped-open-btn" id="btnDownloadCollagePng">Descargar collage completo</button>
+      </div>
+    </div>
+  </div>
+
+    <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-card" style="max-width:560px;max-height:86vh;overflow:auto;">
+      <h3 id="adminModalTitle">Panel de moderación</h3>
+      <div id="adminLoginBox">
+        <p>Ingresa la clave de moderador para revisar reportes, vincular identidades o editar el ticker.</p>
+        <input type="password" id="adminPasswordInput" placeholder="Clave de moderador" style="width:100%;margin-bottom:0.5rem;" />
+        <div class="modal-actions">
+          <button type="button" class="mini-btn" id="btnCloseAdminLogin">Cancelar</button>
+          <button type="button" class="reply-send" id="btnAdminLogin">Entrar</button>
+        </div>
+      </div>
+
+      <div class="admin-panel" id="adminPanel">
+        <div class="admin-tabs">
+          <button type="button" class="mini-btn pink" data-admin-tab="reports">Reportes</button>
+          <button type="button" class="mini-btn" data-admin-tab="ticker">Ticker</button>
+          <button type="button" class="mini-btn" data-admin-tab="link">Vincular</button>
+          <button type="button" class="mini-btn" data-admin-tab="sanction">Sanciones</button>
+          <button type="button" class="mini-btn" id="btnAdminLogout">Salir</button>
+        </div>
+        <div id="adminTabContent"></div>
       </div>
     </div>
   </div>
@@ -1460,6 +1561,11 @@
     let shareCardDataUrl = null;
     let shareCardLink = "";
     let editandoTagId = null;
+    let identidadesMap = {};
+    let sancionesSet = new Set();
+    let adminHashSesion = sessionStorage.getItem("muro_admin_hash") || "";
+    let tickerManual = null;
+    let adminTabActual = "reports";
     const ETIQUETAS_DISPONIBLES = ["Desahogo", "Consejo", "Random", "Amor", "Vlog", "Mi día", "Anécdota", "Chisme", "Pregunta"];
 
     function describirVideoTarjeta(url) {
@@ -2011,9 +2117,16 @@
       }
     }
 
-    function esMia(item) {
-      return Boolean(item && item.autor_key && item.autor_key === votanteKey);
+    function identidadGrupo(key) {
+      if (!key) return "";
+      return identidadesMap[key] || key;
     }
+
+    function esMia(item) {
+      if (!item || !item.autor_key) return false;
+      return identidadGrupo(item.autor_key) === identidadGrupo(votanteKey);
+    }
+
 
     function actualizarContadorMias() {
       const total = confesionesCache.filter(esMia).length;
@@ -2635,11 +2748,16 @@
               ? `<div class="media-collapsed">🎬 Video oculto (modo lectura)</div>`
               : renderVideo(item.video_url, item.id))
           : "";
+        const prefijoAutor = (item.autor_key || "").slice(0, 4);
+        const homonimoBadge = (conNombre && prefijoAutor)
+          ? `<span class="homonym-badge" title="Identificador corto de autor">#${escaparHTML(prefijoAutor)}</span>`
+          : "";
         return `
           <article class="card ${esDestacado ? "highlight-post" : ""}" id="post-${escaparHTML(String(item.id))}">
             <div class="card-header">
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
+                ${homonimoBadge}
                 ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
                 ${tagHtml}
                 ${editTagBtnHtml}
@@ -2988,6 +3106,10 @@
       const rForm = e.target.closest("[data-reply-form]");
       if (!rForm) return;
       e.preventDefault();
+      if (sancionesSet.has(votanteKey)) {
+        setStatus("Tu cuenta está temporalmente restringida para responder.", true);
+        return;
+      }
 
       const confId = rForm.dataset.replyForm;
       const nombre = limpiarTextoSeguro(rForm.elements.nombre.value, 35);
@@ -3085,6 +3207,36 @@
         .subscribe();
     }
 
+    async function cargarMetaModeracion() {
+      identidadesMap = {};
+      sancionesSet = new Set();
+
+      const { data: links } = await db.from("identidades_vinculadas").select("autor_key, grupo_key");
+      for (const row of (links || [])) {
+        if (row.autor_key && row.grupo_key) identidadesMap[row.autor_key] = row.grupo_key;
+      }
+
+      const { data: sancs } = await db.from("sanciones_autor").select("autor_key, hasta");
+      const ahora = Date.now();
+      for (const s of (sancs || [])) {
+        if (!s.hasta || new Date(s.hasta).getTime() > ahora) sancionesSet.add(s.autor_key);
+      }
+    }
+
+    function actualizarTicker() {
+      const el = document.getElementById("tickerText");
+      if (!el) return;
+      if (tickerManual) {
+        el.textContent = tickerManual;
+        return;
+      }
+      const total = confesionesCache.length;
+      const ultima = confesionesCache[0];
+      const extra = ultima?.etiqueta ? ` · Última etiqueta: ${ultima.etiqueta}` : "";
+      el.textContent = `${total} ${total === 1 ? "confesión" : "confesiones"} en el muro${extra} · Recuerda escribir con respeto ♡`;
+    }
+
+
     async function cargarConfesiones() {
       const { data, error } = await db
         .from("confesiones")
@@ -3097,9 +3249,12 @@
         return;
       }
 
+      await cargarMetaModeracion();
+
       confesionesCache = data || [];
       await cargarRespuestas(confesionesCache.map(c => c.id));
       renderizarFeed();
+      actualizarTicker();
       evaluarWrappedAutoAd();
       if (postDestacadoId) {
         const el = document.getElementById(`post-${postDestacadoId}`);
@@ -3168,6 +3323,7 @@
       if (modoActual === "mine") respuestasNoLeidasEnSesion = 0;
       renderSubfilters();
       renderizarFeed();
+
     }
 
     document.querySelectorAll("#mainFilters .filter-btn").forEach(btn => {
@@ -3315,6 +3471,10 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (sancionesSet.has(votanteKey)) {
+        setStatus("Tu cuenta está temporalmente restringida para publicar.", true);
+        return;
+      }
       const nombre = limpiarTextoSeguro(document.getElementById("nombre").value, 40);
       const mensaje = limpiarTextoSeguro(mensajeEl.value, 500);
       if (!mensaje) {
@@ -3806,6 +3966,137 @@
     });
     document.getElementById("btnDownloadCollagePng").addEventListener("click", descargarCollageWrapped);
     cargarConfesiones();
+    const adminModal = document.getElementById("adminModal");
+    const adminLoginBox = document.getElementById("adminLoginBox");
+    const adminPanel = document.getElementById("adminPanel");
+    const adminTabContent = document.getElementById("adminTabContent");
+
+    async function sha256Hex(texto) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function abrirAdminModal() {
+      adminModal.classList.add("open");
+      if (adminHashSesion) {
+        adminLoginBox.style.display = "none";
+        adminPanel.classList.add("open");
+        renderAdminTab();
+      } else {
+        adminLoginBox.style.display = "block";
+        adminPanel.classList.remove("open");
+      }
+    }
+
+    // Atajo discreto: doble clic en el badge "Espacio seguro" del hero
+    document.querySelector(".hero-badge")?.addEventListener("dblclick", abrirAdminModal);
+
+    document.getElementById("btnCloseAdminLogin").addEventListener("click", () => adminModal.classList.remove("open"));
+    document.getElementById("btnAdminLogout").addEventListener("click", () => {
+      adminHashSesion = "";
+      sessionStorage.removeItem("muro_admin_hash");
+      adminModal.classList.remove("open");
+    });
+
+    document.getElementById("btnAdminLogin").addEventListener("click", async () => {
+      const pass = document.getElementById("adminPasswordInput").value || "";
+      if (!pass) return;
+      const hash = await sha256Hex(pass);
+      const { data, error } = await db.rpc("verificar_admin", { p_hash: hash });
+      if (error || !data) {
+        setStatus("Clave de moderador incorrecta.", true);
+        return;
+      }
+      adminHashSesion = hash;
+      sessionStorage.setItem("muro_admin_hash", hash);
+      document.getElementById("adminPasswordInput").value = "";
+      adminLoginBox.style.display = "none";
+      adminPanel.classList.add("open");
+      renderAdminTab();
+    });
+
+    document.querySelectorAll("[data-admin-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        adminTabActual = btn.dataset.adminTab;
+        renderAdminTab();
+      });
+    });
+
+    async function renderAdminTab() {
+      if (adminTabActual === "reports") {
+        adminTabContent.innerHTML = `<div class="side-empty">Cargando reportes...</div>`;
+        const { data, error } = await db.rpc("admin_listar_reportes", { p_hash: adminHashSesion });
+        if (error) { adminTabContent.innerHTML = `<div class="side-empty">Error al cargar reportes.</div>`; return; }
+        const lista = data || [];
+        if (!lista.length) { adminTabContent.innerHTML = `<div class="side-empty">Sin reportes pendientes.</div>`; return; }
+        adminTabContent.innerHTML = lista.map(r => `
+          <div class="admin-item">
+            <div><strong>Post #${escaparHTML(String(r.confesion_id))}</strong> · ${escaparHTML(r.motivo || "")}</div>
+            <div style="display:flex;gap:0.35rem;margin-top:0.45rem;flex-wrap:wrap;">
+              <button type="button" class="mini-btn" data-admin-resolve="${escaparHTML(String(r.id))}">Resolver</button>
+              <button type="button" class="mini-btn pink" data-admin-delete="${escaparHTML(String(r.confesion_id))}">Borrar post</button>
+            </div>
+          </div>
+        `).join("");
+      } else if (adminTabActual === "ticker") {
+        adminTabContent.innerHTML = `
+          <input type="text" id="adminTickerInput" placeholder="Texto del ticker (vacío para automático)" value="${escaparHTML(tickerManual || "")}" />
+          <button type="button" class="reply-send" id="btnSaveAdminTicker">Guardar ticker</button>
+        `;
+      } else if (adminTabActual === "link") {
+        adminTabContent.innerHTML = `
+          <input type="text" id="adminKeyA" placeholder="autor_key A" />
+          <input type="text" id="adminKeyB" placeholder="grupo_key / autor_key B" />
+          <button type="button" class="reply-send" id="btnSaveAdminLink">Vincular</button>
+        `;
+      } else if (adminTabActual === "sanction") {
+        adminTabContent.innerHTML = `
+          <input type="text" id="adminSancKey" placeholder="autor_key a sancionar" />
+          <input type="number" id="adminSancHours" placeholder="Horas (ej. 24)" value="24" style="width:100%;margin-bottom:0.5rem;" />
+          <button type="button" class="reply-send" id="btnSaveAdminSanction">Aplicar sanción</button>
+        `;
+      }
+    }
+
+    adminTabContent.addEventListener("click", async (e) => {
+      const resBtn = e.target.closest("[data-admin-resolve]");
+      if (resBtn) {
+        await db.rpc("admin_resolver_reporte", { p_hash: adminHashSesion, p_reporte_id: Number(resBtn.dataset.adminResolve) });
+        renderAdminTab();
+        return;
+      }
+      const delBtn = e.target.closest("[data-admin-delete]");
+      if (delBtn) {
+        await db.rpc("admin_borrar_confesion", { p_hash: adminHashSesion, p_confesion_id: Number(delBtn.dataset.adminDelete) });
+        await cargarConfesiones();
+        renderAdminTab();
+        return;
+      }
+      if (e.target.id === "btnSaveAdminTicker") {
+        const val = document.getElementById("adminTickerInput").value.trim() || null;
+        await db.rpc("admin_set_ticker", { p_hash: adminHashSesion, p_texto: val });
+        tickerManual = val;
+        actualizarTicker();
+        setStatus("Ticker actualizado.");
+      }
+      if (e.target.id === "btnSaveAdminLink") {
+        const a = document.getElementById("adminKeyA").value.trim();
+        const b = document.getElementById("adminKeyB").value.trim();
+        if (!a || !b) return;
+        await db.rpc("admin_vincular_identidad", { p_hash: adminHashSesion, p_autor_key: a, p_grupo_key: b });
+        await cargarConfesiones();
+        setStatus("Identidades vinculadas.");
+      }
+      if (e.target.id === "btnSaveAdminSanction") {
+        const k = document.getElementById("adminSancKey").value.trim();
+        const h = Number(document.getElementById("adminSancHours").value) || 24;
+        if (!k) return;
+        await db.rpc("admin_sancionar_autor", { p_hash: adminHashSesion, p_autor_key: k, p_horas: h });
+        await cargarConfesiones();
+        setStatus("Sanción aplicada.");
+      }
+    });
+
   </script>
 </body>
 </html>
