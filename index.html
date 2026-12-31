@@ -3219,14 +3219,15 @@
       identidadesMap = {};
       sancionesSet = new Set();
 
-      const { data: links } = await db.from("identidades_vinculadas").select("autor_key, grupo_key");
+      const { data: links } = await db.from("identidades_vinculadas").select("autor_key, grupo_id");
       for (const row of (links || [])) {
-        if (row.autor_key && row.grupo_key) identidadesMap[row.autor_key] = row.grupo_key;
+        if (row.autor_key && row.grupo_id) identidadesMap[row.autor_key] = row.grupo_id;
       }
 
-      const { data: sancs } = await db.from("sanciones_autor").select("autor_key, hasta");
+      const { data: sancs } = await db.from("sanciones_autor").select("autor_key, hasta, activa");
       const ahora = Date.now();
       for (const s of (sancs || [])) {
+        if (s.activa === false) continue;
         if (!s.hasta || new Date(s.hasta).getTime() > ahora) sancionesSet.add(s.autor_key);
       }
     }
