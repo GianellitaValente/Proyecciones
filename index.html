@@ -1471,6 +1471,7 @@
       <h3 id="adminModalTitle">Panel de moderación</h3>
       <div id="adminLoginBox">
         <p>Ingresa la clave de moderador para revisar reportes, vincular identidades o editar el ticker.</p>
+<input type="text" id="adminUserInput" placeholder="Usuario de moderador" style="width:100%;margin-bottom:0.5rem;" />
         <input type="password" id="adminPasswordInput" placeholder="Clave de moderador" style="width:100%;margin-bottom:0.5rem;" />
         <div class="modal-actions">
           <button type="button" class="mini-btn" id="btnCloseAdminLogin">Cancelar</button>
@@ -4007,16 +4008,27 @@
     });
 
     document.getElementById("btnAdminLogin").addEventListener("click", async () => {
+      const user = (document.getElementById("adminUserInput").value || "").trim();
       const pass = document.getElementById("adminPasswordInput").value || "";
-      if (!pass) return;
-      const hash = await sha256Hex(pass);
-      const { data, error } = await db.rpc("verificar_admin", { p_hash: hash });
-      if (error || !data) {
-        setStatus("Clave de moderador incorrecta.", true);
+      if (!user || !pass) {
+        setStatus("Ingresa usuario y clave de moderador.", true);
         return;
       }
+
+      const { data, error } = await db.rpc("verificar_admin_login", {
+        p_usuario: user,
+        p_password: pass
+      });
+
+      if (error || !data) {
+        setStatus("Usuario o clave de moderador incorrectos.", true);
+        return;
+      }
+
+      const hash = await sha256Hex(pass);
       adminHashSesion = hash;
       sessionStorage.setItem("muro_admin_hash", hash);
+      document.getElementById("adminUserInput").value = "";
       document.getElementById("adminPasswordInput").value = "";
       adminLoginBox.style.display = "none";
       adminPanel.classList.add("open");
