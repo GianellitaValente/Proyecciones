@@ -1564,7 +1564,6 @@
     let editandoTagId = null;
     let identidadesMap = {};
     let sancionesSet = new Set();
-    let adminHashSesion = sessionStorage.getItem("muro_admin_hash") || "";
     let tickerManual = null;
     let adminTabActual = "reports";
     const ETIQUETAS_DISPONIBLES = ["Desahogo", "Consejo", "Random", "Amor", "Vlog", "Mi día", "Anécdota", "Chisme", "Pregunta"];
@@ -3156,7 +3155,7 @@
           nombre: nombre || null,
           mensaje,
           imagen_url: imagenUrl,
-          video_url: (rForm.elements.video_url?.value || "").trim() || null
+          video_url: (/^https:\/\//i.test((rForm.elements.video_url?.value || "").trim()) ? (rForm.elements.video_url?.value || "").trim() : null)
         }])
         .select("*")
         .single();
@@ -3980,14 +3979,16 @@
     const adminPanel = document.getElementById("adminPanel");
     const adminTabContent = document.getElementById("adminTabContent");
 
-    async function sha256Hex(texto) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    let adminUserSesion = sessionStorage.getItem("muro_admin_user") || "";
+    let adminPassSesion = sessionStorage.getItem("muro_admin_pass") || "";
+
+    function tieneSesionAdmin() {
+      return Boolean(adminUserSesion && adminPassSesion);
     }
 
     function abrirAdminModal() {
       adminModal.classList.add("open");
-      if (adminHashSesion) {
+      if (tieneSesionAdmin()) {
         adminLoginBox.style.display = "none";
         adminPanel.classList.add("open");
         renderAdminTab();
@@ -4002,8 +4003,10 @@
 
     document.getElementById("btnCloseAdminLogin").addEventListener("click", () => adminModal.classList.remove("open"));
     document.getElementById("btnAdminLogout").addEventListener("click", () => {
-      adminHashSesion = "";
-      sessionStorage.removeItem("muro_admin_hash");
+      adminUserSesion = "";
+      adminPassSesion = "";
+      sessionStorage.removeItem("muro_admin_user");
+      sessionStorage.removeItem("muro_admin_pass");
       adminModal.classList.remove("open");
     });
 
@@ -4025,9 +4028,10 @@
         return;
       }
 
-      const hash = await sha256Hex(pass);
-      adminHashSesion = hash;
-      sessionStorage.setItem("muro_admin_hash", hash);
+      adminUserSesion = user;
+      adminPassSesion = pass;
+      sessionStorage.setItem("muro_admin_user", user);
+      sessionStorage.setItem("muro_admin_pass", pass);
       document.getElementById("adminUserInput").value = "";
       document.getElementById("adminPasswordInput").value = "";
       adminLoginBox.style.display = "none";
@@ -4045,7 +4049,10 @@
     async function renderAdminTab() {
       if (adminTabActual === "reports") {
         adminTabContent.innerHTML = `<div class="side-empty">Cargando reportes...</div>`;
-        const { data, error } = await db.rpc("admin_listar_reportes", { p_hash: adminHashSesion });
+        const { data, error } = await db.rpc("admin_listar_reportes", {
+          p_usuario: adminUserSesion,
+          p_password: adminPassSesion
+        });
         if (error) { adminTabContent.innerHTML = `<div class="side-empty">Error al cargar reportes.</div>`; return; }
         const lista = data || [];
         if (!lista.length) { adminTabContent.innerHTML = `<div class="side-empty">Sin reportes pendientes.</div>`; return; }
@@ -4081,20 +4088,35 @@
     adminTabContent.addEventListener("click", async (e) => {
       const resBtn = e.target.closest("[data-admin-resolve]");
       if (resBtn) {
-        await db.rpc("admin_resolver_reporte", { p_hash: adminHashSesion, p_reporte_id: Number(resBtn.dataset.adminResolve) });
+        const { error } = await db.rpc("admin_resolver_reporte", {
+          p_usuario: adminUserSesion,
+          p_password: adminPassSesion,
+          p_reporte_id: Number(resBtn.dataset.adminResolve)
+        });
+        if (error) { setStatus("No se pudo resolver el reporte.", true); return; }
         renderAdminTab();
         return;
       }
       const delBtn = e.target.closest("[data-admin-delete]");
       if (delBtn) {
-        await db.rpc("admin_borrar_confesion", { p_hash: adminHashSesion, p_confesion_id: Number(delBtn.dataset.adminDelete) });
+        const { error } = await db.rpc("admin_borrar_confesion", {
+          p_usuario: adminUserSesion,
+          p_password: adminPassSesion,
+          p_confesion_id: Number(delBtn.dataset.adminDelete)
+        });
+        if (error) { setStatus("No se pudo borrar la confesión.", true); return; }
         await cargarConfesiones();
         renderAdminTab();
         return;
       }
       if (e.target.id === "btnSaveAdminTicker") {
         const val = document.getElementById("adminTickerInput").value.trim() || null;
-        await db.rpc("admin_set_ticker", { p_hash: adminHashSesion, p_texto: val });
+        const { error } = await db.rpc("admin_set_ticker", {
+          p_usuario: adminUserSesion,
+          p_password: adminPassSesion,
+          p_texto: val
+        });
+        if (error) { setStatus("No se pudo guardar el ticker.", true); return; }
         tickerManual = val;
         actualizarTicker();
         setStatus("Ticker actualizado.");
@@ -4102,21 +4124,32 @@
       if (e.target.id === "btnSaveAdminLink") {
         const a = document.getElementById("adminKeyA").value.trim();
         const b = document.getElementById("adminKeyB").value.trim();
-        if (!a || !b) return;
-        await db.rpc("admin_vincular_identidad", { p_hash: adminHashSesion, p_autor_key: a, p_grupo_key: b });
+        if (!a || !b) { setStatus("Completa ambas claves para vincular.", true); return; }
+        const { error } = await db.rpc("admin_vincular_identidad", {
+          p_usuario: adminUserSesion,
+          p_password: adminPassSesion,
+          p_autor_key: a,
+          p_grupo_key: b
+        });
+        if (error) { setStatus("No se pudieron vincular las identidades.", true); return; }
         await cargarConfesiones();
         setStatus("Identidades vinculadas.");
       }
       if (e.target.id === "btnSaveAdminSanction") {
         const k = document.getElementById("adminSancKey").value.trim();
         const h = Number(document.getElementById("adminSancHours").value) || 24;
-        if (!k) return;
-        await db.rpc("admin_sancionar_autor", { p_hash: adminHashSesion, p_autor_key: k, p_horas: h });
+        if (!k) { setStatus("Ingresa un autor_key para sancionar.", true); return; }
+        const { error } = await db.rpc("admin_sancionar_autor", {
+          p_usuario: adminUserSesion,
+          p_password: adminPassSesion,
+          p_autor_key: k,
+          p_horas: h
+        });
+        if (error) { setStatus("No se pudo aplicar la sanción.", true); return; }
         await cargarConfesiones();
         setStatus("Sanción aplicada.");
       }
     });
-
   </script>
 </body>
 </html>
