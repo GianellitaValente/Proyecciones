@@ -2798,7 +2798,7 @@
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
                 ${homonimoBadge}${deviceTag}
-                ""
+                
                 ${tagHtml}
                 ${editTagBtnHtml}
                 ${popBadgeHtml}
@@ -4301,5 +4301,43 @@ async function obtenerCredencialesHash() {
       }
     });
   </script>
+<style id="muro-stealth-override">
+  .confession-card [data-edit-tag],
+  .confession-card .edit-tag-pencil,
+  .confession-card button[title*="Editar" i],
+  .confession-card button[aria-label*="Editar" i],
+  [data-edit-tag] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="muro-stealth-cleanup">
+  (function () {
+    const cleanDom = () => {
+      document.querySelectorAll("button").forEach((btn) => {
+        const txt = (btn.textContent || "").trim();
+        if (txt === "Editar etiqueta" || btn.hasAttribute("data-edit-tag")) {
+          btn.setAttribute("data-edit-tag", "1");
+          btn.style.setProperty("display", "none", "important");
+        }
+      });
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const toClear = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue && n.nodeValue.trim() === '""') toClear.push(n);
+      }
+      toClear.forEach((node) => { node.nodeValue = ""; });
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", cleanDom);
+    } else {
+      cleanDom();
+    }
+    const obs = new MutationObserver(cleanDom);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
 </body>
 </html>
