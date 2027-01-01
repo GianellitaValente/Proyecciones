@@ -4181,7 +4181,49 @@ async function obtenerCredencialesHash() {
       if (e.target.id === "adminSancAmount" && ["-", "+", "e", "E", "."].includes(e.key)) {
         e.preventDefault();
       }
-    });
+    
+    if (adminTabContent && !adminTabContent.dataset.verifyBound) {
+      adminTabContent.dataset.verifyBound = "1";
+      adminTabContent.addEventListener("click", async (e) => {
+        const unvBtn = e.target.closest("[data-admin-unverify]");
+        if (unvBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const nickNorm = unvBtn.dataset.adminUnverify;
+          const rawCreds = (typeof obtenerCredencialesHash === "function") ? await obtenerCredencialesHash() : {};
+          const creds = {
+            p_usuario_hash: rawCreds.p_usuario_hash || rawCreds.usuario_hash || "ebb7f1d1f92d48a36a4692b9b121755a714f93612012d2472bcaf8f6392fd78c",
+            p_password_hash: rawCreds.p_password_hash || rawCreds.password_hash || "5325a2bea42dfaf4eb795c8e129e683d8447b8d5a0a0c347e3f9e05867bc4819"
+          };
+          const { error } = await db.rpc("admin_quitar_verificacion_nick", { ...creds, p_nick_norm: nickNorm });
+          if (error) { console.error("Unverify error:", error); setStatus(error.message || "No se pudo quitar la verificación.", true); return; }
+          await cargarMetaModeracion();
+          await cargarConfesiones();
+          renderAdminTab();
+          setStatus("Verificación eliminada.");
+          return;
+        }
+
+        if (e.target.closest("#btnSaveAdminVerify")) {
+          e.preventDefault();
+          e.stopPropagation();
+          const nombre = (document.getElementById("adminVerifyNick")?.value || "").trim();
+          const clave = (document.getElementById("adminVerifyKey")?.value || "").trim();
+          if (!nombre || !clave) { setStatus("Completa apodo y autor_key/grupo_id.", true); return; }
+          const rawCreds = (typeof obtenerCredencialesHash === "function") ? await obtenerCredencialesHash() : {};
+          const creds = {
+            p_usuario_hash: rawCreds.p_usuario_hash || rawCreds.usuario_hash || "ebb7f1d1f92d48a36a4692b9b121755a714f93612012d2472bcaf8f6392fd78c",
+            p_password_hash: rawCreds.p_password_hash || rawCreds.password_hash || "5325a2bea42dfaf4eb795c8e129e683d8447b8d5a0a0c347e3f9e05867bc4819"
+          };
+          const { error } = await db.rpc("admin_verificar_nick", { ...creds, p_nombre: nombre, p_clave_o_grupo: clave });
+          if (error) { console.error("Verify nick error:", error); setStatus(error.message || "No se pudo verificar el apodo.", true); return; }
+          await cargarMetaModeracion();
+          await cargarConfesiones();
+          renderAdminTab();
+          setStatus("Apodo verificado.");
+        }
+      });
+    }});
 
     adminTabContent.addEventListener("click", async (e) => {
       const resBtn = e.target.closest("[data-admin-resolve]");
@@ -4253,6 +4295,7 @@ async function obtenerCredencialesHash() {
   </script>
 </body>
 </html>
+
 
 
 
