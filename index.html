@@ -4339,5 +4339,66 @@ async function obtenerCredencialesHash() {
     obs.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
+<style id="muro-stealth-v2">
+  [data-edit-tag],
+  [data-edit-tag="1"],
+  .edit-tag-pencil,
+  .btn-edit-tag,
+  button[data-action*="edit" i],
+  button[title*="etiqueta" i],
+  button[aria-label*="etiqueta" i] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="muro-stealth-v2-js">
+  (function () {
+    const hideEditLabels = () => {
+      const candidates = document.querySelectorAll("button, a, span[role='button'], [class*='edit' i]");
+      candidates.forEach((el) => {
+        const text = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (text === "editar etiqueta" || text === "editar" || el.dataset.editTag !== undefined) {
+          el.dataset.stealthEditTarget = "1";
+          el.style.setProperty("display", "none", "important");
+          el.style.setProperty("visibility", "hidden", "important");
+          el.style.setProperty("pointer-events", "none", "important");
+        }
+      });
+    };
+
+    const run = () => {
+      hideEditLabels();
+      const target = document.getElementById("muro") || document.body;
+      if (!target || target.dataset.stealthObs) return;
+      target.dataset.stealthObs = "1";
+      new MutationObserver(hideEditLabels).observe(target, { childList: true, subtree: true });
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", run);
+    } else {
+      run();
+    }
+
+    // Atajo discreto: doble clic en la etiqueta abre el botón oculto
+    document.addEventListener("dblclick", (e) => {
+      const tag = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag");
+      if (!tag) return;
+      const card = tag.closest(".confession-card, article, .card, [data-id]");
+      const editBtn = card ? card.querySelector("[data-stealth-edit-target='1'], [data-edit-tag]") : null;
+      if (editBtn) {
+        e.preventDefault();
+        editBtn.click();
+      }
+    });
+  })();
+</script>
 </body>
 </html>
