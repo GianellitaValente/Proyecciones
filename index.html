@@ -4302,42 +4302,27 @@ async function obtenerCredencialesHash() {
     });
   </script>
 <style id="muro-tag-click-edit">
+  .edit-tag-btn,
+  [data-toggle-edit-tag],
   [data-edit-tag],
-  [data-edit-tag="1"],
   .edit-tag-pencil,
-  .btn-edit-tag,
-  button[title*="etiqueta" i],
-  button[aria-label*="etiqueta" i] {
+  .btn-edit-tag {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
+  .edit-tag-panel {
+    display: flex !important;
+  }
 </style>
 <script id="muro-tag-click-edit-js">
   (function () {
-    const EDIT_LABELS = new Set(["editar etiqueta", "editar"]);
-
-    const sweep = () => {
-      document.querySelectorAll("button, a, span").forEach((el) => {
-        if (el.closest("#muro-tag-click-edit-js")) return;
-        const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        if (el.hasAttribute("data-edit-tag") || EDIT_LABELS.has(txt)) {
-          el.dataset.stealthEdit = "1";
-          el.style.setProperty("display", "none", "important");
-          el.style.setProperty("visibility", "hidden", "important");
-          el.style.setProperty("pointer-events", "none", "important");
-        }
+    const hideTriggers = () => {
+      document.querySelectorAll(".edit-tag-btn, [data-toggle-edit-tag], [data-edit-tag]").forEach((btn) => {
+        btn.style.setProperty("display", "none", "important");
+        btn.style.setProperty("visibility", "hidden", "important");
+        btn.style.setProperty("pointer-events", "none", "important");
       });
-    };
-
-    const getEditTrigger = (card) => {
-      if (!card) return null;
-      const hidden = card.querySelector("[data-edit-tag], [data-stealth-edit='1']");
-      if (hidden) return hidden;
-      return Array.from(card.querySelectorAll("button, a")).find((el) => {
-        const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        return EDIT_LABELS.has(txt);
-      }) || null;
     };
 
     document.addEventListener("click", (e) => {
@@ -4346,27 +4331,27 @@ async function obtenerCredencialesHash() {
       if (!tag) return;
 
       const card = tag.closest(".confession-card, article, .card, [data-id]");
-      const trigger = getEditTrigger(card);
-      if (!trigger) return;
+      const toggle = card ? card.querySelector("[data-toggle-edit-tag], .edit-tag-btn, [data-edit-tag]") : null;
+      if (!toggle) return;
 
       e.preventDefault();
       e.stopPropagation();
       if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      trigger.click();
+      toggle.click();
     }, true);
 
-    const start = () => {
-      sweep();
-      const target = document.getElementById("muro") || document.body;
-      if (!target || target.dataset.stealthBound) return;
-      target.dataset.stealthBound = "1";
-      new MutationObserver(sweep).observe(target, { childList: true, subtree: true });
+    const init = () => {
+      hideTriggers();
+      const root = document.getElementById("muro") || document.body;
+      if (!root || root.dataset.editTagObs) return;
+      root.dataset.editTagObs = "1";
+      new MutationObserver(hideTriggers).observe(root, { childList: true, subtree: true });
     };
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", start);
+      document.addEventListener("DOMContentLoaded", init);
     } else {
-      start();
+      init();
     }
   })();
 </script>
