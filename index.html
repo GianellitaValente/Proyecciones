@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -2921,12 +2921,11 @@
         if (!target || !esMia(target)) return;
         saveTagBtn.disabled = true;
         const idFiltro = Number.isNaN(Number(cid)) ? cid : Number(cid);
-        const { data: updatedRows, error } = await db
-          .from("confesiones")
-          .update({ etiqueta: nuevoTag })
-          .eq("id", idFiltro)
-          .eq("autor_key", votanteKey)
-          .select("id, etiqueta");
+        const { data: updatedRows, error } = await db.rpc("actualizar_etiqueta_confesion", {
+          p_confesion_id: idFiltro,
+          p_votante_key: votanteKey,
+          p_etiqueta: nuevoTag
+        });
         saveTagBtn.disabled = false;
         if (error) {
           console.error("Update tag error:", error);
@@ -4188,4 +4187,5 @@ async function obtenerCredencialesHash() {
   </script>
 </body>
 </html>
+
 
