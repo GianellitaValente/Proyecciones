@@ -4160,8 +4160,22 @@ async function obtenerCredencialesHash() {
             </select>
           </div>
           <input type="text" id="adminSancReason" placeholder="Motivo (opcional)" maxlength="120" />
-          <button type="button" class="reply-send" id="btnSaveAdminSanction">Aplicar sanción</button>`n        `;`n      } else if (adminTabActual === "verify") {`n        const rowsHtml = Object.entries(nicksVerificadosMap).map(([nick, grp]) => ``n          <div class="admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">`n            <div><strong>✓ ${escaparHTML(nick)}</strong><div class="poll-meta">${escaparHTML(grp)}</div></div>`n            <button type="button" class="mini-btn pink" data-admin-unverify="${escaparHTML(nick)}">Quitar</button>`n          </div>`n        `).join(``) || `<div class="side-empty">Sin nicks verificados todavía.</div>`;`n        adminTabContent.innerHTML = ``n          <input type="text" id="adminVerifyNick" placeholder="Apodo a verificar (ej. Doki Doki Spicy!)" />`n          <input type="text" id="adminVerifyKey" placeholder="autor_key o grupo_id dueño" />`n          <button type="button" class="reply-send" id="btnSaveAdminVerify">Verificar apodo</button>`n          <div style="margin-top:0.85rem;">${rowsHtml}</div>`n        `;`n      }
-    }
+          <button type="button" class="reply-send" id="btnSaveAdminSanction">Aplicar sanción</button>
+        `;
+      } else if (adminTabActual === "verify") {
+        const rowsHtml = Object.entries(nicksVerificadosMap).map(([nick, grp]) => `
+          <div class="admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <div><strong>✓ ${escaparHTML(nick)}</strong><div class="poll-meta">${escaparHTML(grp)}</div></div>
+            <button type="button" class="mini-btn pink" data-admin-unverify="${escaparHTML(nick)}">Quitar</button>
+          </div>
+        `).join("") || `<div class="side-empty">Sin nicks verificados todavía.</div>`;
+        adminTabContent.innerHTML = `
+          <input type="text" id="adminVerifyNick" placeholder="Apodo a verificar (ej. Doki Doki Spicy!)" />
+          <input type="text" id="adminVerifyKey" placeholder="autor_key o grupo_id dueño" />
+          <button type="button" class="reply-send" id="btnSaveAdminVerify">Verificar apodo</button>
+          <div style="margin-top:0.85rem;">${rowsHtml}</div>
+        `;
+      }    }
 
     adminTabContent.addEventListener("keydown", (e) => {
       if (e.target.id === "adminSancAmount" && ["-", "+", "e", "E", "."].includes(e.key)) {
@@ -4170,33 +4184,6 @@ async function obtenerCredencialesHash() {
     });
 
     adminTabContent.addEventListener("click", async (e) => {
-      const unvBtn = e.target.closest("[data-admin-unverify]");
-      if (unvBtn) {
-        const nickNorm = unvBtn.dataset.adminUnverify;
-        const { error } = await db.rpc("admin_quitar_verificacion_nick", {
-          ...(await obtenerCredencialesHash()),
-          p_nick_norm: nickNorm
-        });
-        if (error) { setStatus("No se pudo quitar la verificación.", true); return; }
-        await cargarConfesiones();
-        renderAdminTab();
-        return;
-      }
-      if (e.target.id === "btnSaveAdminVerify") {
-        const nombre = (document.getElementById("adminVerifyNick")?.value || "").trim();
-        const clave = (document.getElementById("adminVerifyKey")?.value || "").trim();
-        if (!nombre || !clave) { setStatus("Completa apodo y autor_key/grupo_id.", true); return; }
-        const { error } = await db.rpc("admin_verificar_nick", {
-          ...(await obtenerCredencialesHash()),
-          p_nombre: nombre,
-          p_clave_o_grupo: clave
-        });
-        if (error) { setStatus("No se pudo verificar el apodo.", true); return; }
-        await cargarConfesiones();
-        renderAdminTab();
-        setStatus("Apodo verificado.");
-        return;
-      }
       const resBtn = e.target.closest("[data-admin-resolve]");
       if (resBtn) {
         const reporteId = Number(resBtn.dataset.adminResolve);
@@ -4266,3 +4253,6 @@ async function obtenerCredencialesHash() {
   </script>
 </body>
 </html>
+
+
+
