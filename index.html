@@ -4315,23 +4315,14 @@ async function obtenerCredencialesHash() {
 </style>
 <script id="muro-tag-click-edit-js">
   (function () {
-    const EDIT_TEXTS = new Set(["editar etiqueta", "editar"]);
+    const EDIT_LABELS = new Set(["editar etiqueta", "editar"]);
 
-    const isEditControl = (el) => {
-      if (!el || el.nodeType !== 1) return false;
-      if (el.hasAttribute("data-edit-tag") || el.dataset.stealthEditTarget === "1") return true;
-      const tag = el.tagName;
-      if (tag === "BUTTON" || tag === "A") {
+    const sweep = () => {
+      document.querySelectorAll("button, a, span").forEach((el) => {
+        if (el.closest("#muro-tag-click-edit-js")) return;
         const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        if (EDIT_TEXTS.has(txt)) return true;
-      }
-      return false;
-    };
-
-    const hideControls = () => {
-      document.querySelectorAll("button, a, span, [data-edit-tag]").forEach((el) => {
-        if (isEditControl(el)) {
-          el.dataset.stealthEditTarget = "1";
+        if (el.hasAttribute("data-edit-tag") || EDIT_LABELS.has(txt)) {
+          el.dataset.stealthEdit = "1";
           el.style.setProperty("display", "none", "important");
           el.style.setProperty("visibility", "hidden", "important");
           el.style.setProperty("pointer-events", "none", "important");
@@ -4339,47 +4330,43 @@ async function obtenerCredencialesHash() {
       });
     };
 
-    const findCardEditTarget = (card) => {
+    const getEditTrigger = (card) => {
       if (!card) return null;
-      const direct = card.querySelector("[data-edit-tag], [data-stealth-edit-target='1']");
-      if (direct) return direct;
-      const candidates = card.querySelectorAll("button, a");
-      for (const el of candidates) {
+      const hidden = card.querySelector("[data-edit-tag], [data-stealth-edit='1']");
+      if (hidden) return hidden;
+      return Array.from(card.querySelectorAll("button, a")).find((el) => {
         const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        if (EDIT_TEXTS.has(txt)) return el;
-      }
-      return null;
+        return EDIT_LABELS.has(txt);
+      }) || null;
     };
 
-    // Interceptar 1 clic en la etiqueta si la tarjeta tiene control de edición (confesión propia)
     document.addEventListener("click", (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const tagEl = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag, .category-pill");
-      if (!tagEl) return;
+      const tag = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag, .category-pill");
+      if (!tag) return;
 
-      const card = tagEl.closest(".confession-card, article, .card, [data-id]");
-      const editControl = findCardEditTarget(card);
-      if (!editControl) return;
+      const card = tag.closest(".confession-card, article, .card, [data-id]");
+      const trigger = getEditTrigger(card);
+      if (!trigger) return;
 
       e.preventDefault();
       e.stopPropagation();
       if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-
-      editControl.click();
+      trigger.click();
     }, true);
 
-    const init = () => {
-      hideControls();
-      const root = document.getElementById("muro") || document.body;
-      if (!root || root.dataset.tagClickObs) return;
-      root.dataset.tagClickObs = "1";
-      new MutationObserver(hideControls).observe(root, { childList: true, subtree: true });
+    const start = () => {
+      sweep();
+      const target = document.getElementById("muro") || document.body;
+      if (!target || target.dataset.stealthBound) return;
+      target.dataset.stealthBound = "1";
+      new MutationObserver(sweep).observe(target, { childList: true, subtree: true });
     };
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", init);
+      document.addEventListener("DOMContentLoaded", start);
     } else {
-      init();
+      start();
     }
   })();
 </script>
