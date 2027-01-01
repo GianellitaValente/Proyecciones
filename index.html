@@ -1218,6 +1218,28 @@
       margin-bottom: 0.5rem;
       font-size: 0.82rem;
     }
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffffff 0%, #fff0f6 100%);
+      border: 1.5px solid #f2b4c9;
+      color: #b84a70;
+      box-shadow: 0 2px 8px rgba(234, 168, 190, 0.18);
+    }
+    .device-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #96737e;
+      background: #ffffff;
+      border: 1px solid #f3dce4;
+      border-radius: 999px;
+      padding: 0.14rem 0.54rem;
+    }
     .homonym-badge {
       font-size: 0.68rem;
       font-weight: 700;
@@ -1485,6 +1507,7 @@
           <button type="button" class="mini-btn" data-admin-tab="ticker">Ticker</button>
           <button type="button" class="mini-btn" data-admin-tab="link">Vincular</button>
           <button type="button" class="mini-btn" data-admin-tab="sanction">Sanciones</button>
+          <button type="button" class="mini-btn" data-admin-tab="verify">Verificar</button>
           <button type="button" class="mini-btn" id="btnAdminLogout">Salir</button>
         </div>
         <div id="adminTabContent"></div>
@@ -1563,6 +1586,7 @@
     let shareCardLink = "";
     let editandoTagId = null;
     let identidadesMap = {};
+    let nicksVerificadosMap = {};
     let sancionesSet = new Set();
     let tickerManual = null;
     let adminTabActual = "reports";
@@ -2748,16 +2772,24 @@
               ? `<div class="media-collapsed">🎬 Video oculto (modo lectura)</div>`
               : renderVideo(item.video_url, item.id))
           : "";
-        const prefijoAutor = (item.autor_key || "").slice(0, 4);
-        const homonimoBadge = (conNombre && prefijoAutor)
-          ? `<span class="homonym-badge" title="Identificador corto de autor">#${escaparHTML(prefijoAutor)}</span>`
+        const nickNorm = normalizarNick(item.nombre);
+        const grupoVerificado = conNombre ? nicksVerificadosMap[nickNorm] : null;
+        const grupoAutor = identidadGrupo(item.autor_key || "");
+        const esVerificado = Boolean(grupoVerificado && grupoAutor && grupoVerificado === grupoAutor);
+        const homonimoBadge = conNombre
+          ? (esVerificado
+              ? `<span class="verified-badge" title="Apodo verificado">✓ Verificado</span>`
+              : "")
+          : "";
+        const deviceTag = item.dispositivo
+          ? `<span class="device-tag">${escaparHTML(item.dispositivo)}</span>`
           : "";
         return `
           <article class="card ${esDestacado ? "highlight-post" : ""}" id="post-${escaparHTML(String(item.id))}">
             <div class="card-header">
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
-                ${homonimoBadge}
+                ${homonimoBadge}${deviceTag}
                 ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
                 ${tagHtml}
                 ${editTagBtnHtml}
@@ -3214,13 +3246,34 @@
         .subscribe();
     }
 
+    function detectarDispositivo() {
+      const ua = navigator.userAgent || "";
+      if (/ipad|tablet/i.test(ua)) return "iPad";
+      if (/iphone|ipod/i.test(ua)) return "iPhone";
+      if (/android/i.test(ua)) return "Android";
+      if (/windows|macintosh|linux/i.test(ua)) return "PC · Web";
+      return "Web";
+    }
+
+    function normalizarNick(nombre) {
+      return (nombre || "").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
     async function cargarMetaModeracion() {
       identidadesMap = {};
+      nicksVerificadosMap = {};
       sancionesSet = new Set();
 
       const { data: links } = await db.from("identidades_vinculadas").select("autor_key, grupo_id");
       for (const row of (links || [])) {
         if (row.autor_key && row.grupo_id) identidadesMap[row.autor_key] = row.grupo_id;
+      }
+
+      const { data: verif } = await db.from("nicks_verificados").select("nick_norm, grupo_id, activo");
+      for (const v of (verif || [])) {
+        if (v.activo !== false && v.nick_norm && v.grupo_id) {
+          nicksVerificadosMap[v.nick_norm] = v.grupo_id;
+        }
       }
 
       const { data: sancs } = await db.from("sanciones_autor").select("autor_key, hasta, activa");
@@ -3537,6 +3590,7 @@
         .from("confesiones")
         .insert([{
           nombre: nombre || null,
+          dispositivo: detectarDispositivo(),
           mensaje,
           etiqueta: etiquetaSeleccionada || null,
           estado_texto: estadoTexto,
@@ -4106,9 +4160,7 @@ async function obtenerCredencialesHash() {
             </select>
           </div>
           <input type="text" id="adminSancReason" placeholder="Motivo (opcional)" maxlength="120" />
-          <button type="button" class="reply-send" id="btnSaveAdminSanction">Aplicar sanción</button>
-        `;
-      }
+          <button type="button" class="reply-send" id="btnSaveAdminSanction">Aplicar sanción</button>`n        `;`n      } else if (adminTabActual === "verify") {`n        const rowsHtml = Object.entries(nicksVerificadosMap).map(([nick, grp]) => ``n          <div class="admin-item" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">`n            <div><strong>✓ ${escaparHTML(nick)}</strong><div class="poll-meta">${escaparHTML(grp)}</div></div>`n            <button type="button" class="mini-btn pink" data-admin-unverify="${escaparHTML(nick)}">Quitar</button>`n          </div>`n        `).join(``) || `<div class="side-empty">Sin nicks verificados todavía.</div>`;`n        adminTabContent.innerHTML = ``n          <input type="text" id="adminVerifyNick" placeholder="Apodo a verificar (ej. Doki Doki Spicy!)" />`n          <input type="text" id="adminVerifyKey" placeholder="autor_key o grupo_id dueño" />`n          <button type="button" class="reply-send" id="btnSaveAdminVerify">Verificar apodo</button>`n          <div style="margin-top:0.85rem;">${rowsHtml}</div>`n        `;`n      }
     }
 
     adminTabContent.addEventListener("keydown", (e) => {
@@ -4118,6 +4170,33 @@ async function obtenerCredencialesHash() {
     });
 
     adminTabContent.addEventListener("click", async (e) => {
+      const unvBtn = e.target.closest("[data-admin-unverify]");
+      if (unvBtn) {
+        const nickNorm = unvBtn.dataset.adminUnverify;
+        const { error } = await db.rpc("admin_quitar_verificacion_nick", {
+          ...(await obtenerCredencialesHash()),
+          p_nick_norm: nickNorm
+        });
+        if (error) { setStatus("No se pudo quitar la verificación.", true); return; }
+        await cargarConfesiones();
+        renderAdminTab();
+        return;
+      }
+      if (e.target.id === "btnSaveAdminVerify") {
+        const nombre = (document.getElementById("adminVerifyNick")?.value || "").trim();
+        const clave = (document.getElementById("adminVerifyKey")?.value || "").trim();
+        if (!nombre || !clave) { setStatus("Completa apodo y autor_key/grupo_id.", true); return; }
+        const { error } = await db.rpc("admin_verificar_nick", {
+          ...(await obtenerCredencialesHash()),
+          p_nombre: nombre,
+          p_clave_o_grupo: clave
+        });
+        if (error) { setStatus("No se pudo verificar el apodo.", true); return; }
+        await cargarConfesiones();
+        renderAdminTab();
+        setStatus("Apodo verificado.");
+        return;
+      }
       const resBtn = e.target.closest("[data-admin-resolve]");
       if (resBtn) {
         const reporteId = Number(resBtn.dataset.adminResolve);
@@ -4187,5 +4266,3 @@ async function obtenerCredencialesHash() {
   </script>
 </body>
 </html>
-
-
