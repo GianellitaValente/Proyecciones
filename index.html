@@ -4311,9 +4311,6 @@ async function obtenerCredencialesHash() {
     visibility: hidden !important;
     pointer-events: none !important;
   }
-  .edit-tag-panel {
-    display: flex !important;
-  }
 </style>
 <script id="muro-tag-click-edit-js">
   (function () {
@@ -4325,19 +4322,36 @@ async function obtenerCredencialesHash() {
       });
     };
 
+    const findToggleFromTag = (tagEl) => {
+      let node = tagEl.parentElement;
+      for (let i = 0; i < 6 && node; i++) {
+        const btn = node.querySelector("[data-toggle-edit-tag], .edit-tag-btn, [data-edit-tag]");
+        if (btn) return btn;
+        node = node.parentElement;
+      }
+      return null;
+    };
+
     document.addEventListener("click", (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const tag = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag, .category-pill");
       if (!tag) return;
 
-      const card = tag.closest(".confession-card, article, .card, [data-id]");
-      const toggle = card ? card.querySelector("[data-toggle-edit-tag], .edit-tag-btn, [data-edit-tag]") : null;
+      // No interceptar las píldoras de filtro superiores
+      if (tag.closest(".filters, .filter-bar, .tags-filter, #filtros, [class*='filter' i]")) return;
+
+      const toggle = findToggleFromTag(tag);
       if (!toggle) return;
 
       e.preventDefault();
       e.stopPropagation();
       if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      toggle.click();
+
+      // Habilitar temporalmente el botón oculto para que el listener original de la línea 2948 lo procese
+      const prevEvents = toggle.style.pointerEvents;
+      toggle.style.pointerEvents = "auto";
+      toggle.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+      toggle.style.pointerEvents = prevEvents;
     }, true);
 
     const init = () => {
