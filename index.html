@@ -1226,14 +1226,13 @@
     .verified-badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.2rem;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 0.18rem 0.62rem;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0;
       border-radius: 999px;
       background: linear-gradient(135deg, #ffffff 0%, #fff0f6 100%);
-      border: 1.5px solid #f2b4c9;
-      color: #b84a70;
+      border: 1.4px solid #f2b4c9;
       box-shadow: 0 2px 8px rgba(234, 168, 190, 0.18);
     }
     .device-tag {
@@ -1248,7 +1247,7 @@
     .homonym-badge {
       font-size: 0.68rem;
       font-weight: 700;
-      padding: 0.18rem 0.62rem;
+      padding: 0;
       border-radius: 999px;
       background: #fff7e6;
       border: 1px solid #ffd591;
@@ -2783,7 +2782,7 @@
         const esVerificado = Boolean(grupoVerificado && grupoAutor && grupoVerificado === grupoAutor);
         const homonimoBadge = conNombre
           ? (esVerificado
-              ? `<span class="verified-badge" title="Apodo verificado"><svg class="juice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 7.5 16.4 2.8h2.6" fill="none" stroke="#c95b82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="5.5" y="7.5" width="13" height="14" rx="3.2" fill="#ffd9e7" stroke="#c95b82" stroke-width="1.7"/><path d="M6.4 12.2h11.2" stroke="#ffffff" stroke-width="1.5" opacity="0.85"/><path d="M12 18.3c-2.2-1.4-3.3-2.5-3.3-3.7 0-.9.7-1.5 1.5-1.5.6 0 1.2.3 1.8.9.6-.6 1.2-.9 1.8-.9.8 0 1.5.6 1.5 1.5 0 1.2-1.1 2.3-3.3 3.7Z" fill="#d96b92"/></svg> Verificado</span>`
+              ? `<span class="verified-badge" title="Apodo verificado"><svg class="juice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 7.5 16.4 2.8h2.6" fill="none" stroke="#c95b82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="5.5" y="7.5" width="13" height="14" rx="3.2" fill="#ffd9e7" stroke="#c95b82" stroke-width="1.7"/><path d="M6.4 12.2h11.2" stroke="#ffffff" stroke-width="1.5" opacity="0.85"/><path d="M12 18.3c-2.2-1.4-3.3-2.5-3.3-3.7 0-.9.7-1.5 1.5-1.5.6 0 1.2.3 1.8.9.6-.6 1.2-.9 1.8-.9.8 0 1.5.6 1.5 1.5 0 1.2-1.1 2.3-3.3 3.7Z" fill="#d96b92"/></svg></span>`
               : "")
           : "";
         const deviceTag = item.dispositivo
@@ -2795,7 +2794,7 @@
               <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
                 <span class="author ${conNombre ? "" : "is-anon"}">${conNombre ? escaparHTML(item.nombre.trim()) : "Anónimo"}</span>
                 ${homonimoBadge}${deviceTag}
-                ${soyAutor ? `<span class="mine-tag">Tuya</span>` : ""}
+                ""
                 ${tagHtml}
                 ${editTagBtnHtml}
                 ${popBadgeHtml}
