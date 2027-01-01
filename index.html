@@ -4311,6 +4311,14 @@ async function obtenerCredencialesHash() {
     visibility: hidden !important;
     pointer-events: none !important;
   }
+  .tag-pill,
+  .confession-tag,
+  [data-confession-tag],
+  .badge-tag,
+  .category-pill {
+    user-select: none;
+    cursor: pointer;
+  }
 </style>
 <script id="muro-tag-click-edit-js">
   (function () {
@@ -4322,36 +4330,58 @@ async function obtenerCredencialesHash() {
       });
     };
 
-    const findToggleFromTag = (tagEl) => {
-      let node = tagEl.parentElement;
-      for (let i = 0; i < 6 && node; i++) {
-        const btn = node.querySelector("[data-toggle-edit-tag], .edit-tag-btn, [data-edit-tag]");
-        if (btn) return btn;
-        node = node.parentElement;
+    const findToggleNearTag = (tagEl) => {
+      // Buscar primero en ancestros cercanos (header / meta / tarjeta)
+      let cur = tagEl.parentElement;
+      for (let i = 0; i < 10 && cur; i++) {
+        const match = cur.querySelector("[data-toggle-edit-tag], .edit-tag-btn");
+        if (match) return match;
+        cur = cur.parentElement;
       }
-      return null;
+      // Fallback: buscar el [data-toggle-edit-tag] más cercano por distancia en el DOM
+      const all = Array.from(document.querySelectorAll("[data-toggle-edit-tag], .edit-tag-btn"));
+      if (!all.length) return null;
+      const rTag = tagEl.getBoundingClientRect();
+      let best = null;
+      let bestDist = Infinity;
+      for (const el of all) {
+        const r = el.getBoundingClientRect();
+        const dy = Math.abs(r.top - rTag.top);
+        const dx = Math.abs(r.left - rTag.left);
+        if (dy < 120) {
+          const dist = dy * 3 + dx;
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = el;
+          }
+        }
+      }
+      return best;
     };
 
     document.addEventListener("click", (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.isTrusted === false) return; // Evitar bucles si el propio listener dispara un click
+
       const tag = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag, .category-pill");
       if (!tag) return;
-
-      // No interceptar las píldoras de filtro superiores
       if (tag.closest(".filters, .filter-bar, .tags-filter, #filtros, [class*='filter' i]")) return;
 
-      const toggle = findToggleFromTag(tag);
+      const toggle = findToggleNearTag(tag);
       if (!toggle) return;
 
       e.preventDefault();
       e.stopPropagation();
       if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
 
-      // Habilitar temporalmente el botón oculto para que el listener original de la línea 2948 lo procese
-      const prevEvents = toggle.style.pointerEvents;
-      toggle.style.pointerEvents = "auto";
-      toggle.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
-      toggle.style.pointerEvents = prevEvents;
+      // Simular clic real sobre el botón oculto sin re-entrar en este hook
+      const origDisplay = toggle.style.display;
+      const origEvents = toggle.style.pointerEvents;
+      toggle.style.setProperty("display", "inline-flex", "important");
+      toggle.style.setProperty("pointer-events", "auto", "important");
+      HTMLElement.prototype.click.call(toggle);
+      toggle.style.setProperty("pointer-events", origEvents || "none", "important");
+      toggle.style.setProperty("display", origDisplay || "none", "important");
     }, true);
 
     const init = () => {
