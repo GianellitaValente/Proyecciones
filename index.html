@@ -4301,70 +4301,36 @@ async function obtenerCredencialesHash() {
       }
     });
   </script>
-<style id="muro-stealth-override">
-  .confession-card [data-edit-tag],
-  .confession-card .edit-tag-pencil,
-  .confession-card button[title*="Editar" i],
-  .confession-card button[aria-label*="Editar" i],
-  [data-edit-tag] {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-</style>
-<script id="muro-stealth-cleanup">
-  (function () {
-    const cleanDom = () => {
-      document.querySelectorAll("button").forEach((btn) => {
-        const txt = (btn.textContent || "").trim();
-        if (txt === "Editar etiqueta" || btn.hasAttribute("data-edit-tag")) {
-          btn.setAttribute("data-edit-tag", "1");
-          btn.style.setProperty("display", "none", "important");
-        }
-      });
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const toClear = [];
-      let n;
-      while ((n = walker.nextNode())) {
-        if (n.nodeValue && n.nodeValue.trim() === '""') toClear.push(n);
-      }
-      toClear.forEach((node) => { node.nodeValue = ""; });
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", cleanDom);
-    } else {
-      cleanDom();
-    }
-    const obs = new MutationObserver(cleanDom);
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-  })();
-</script>
-<style id="muro-stealth-v2">
+<style id="muro-tag-click-edit">
   [data-edit-tag],
   [data-edit-tag="1"],
   .edit-tag-pencil,
   .btn-edit-tag,
-  button[data-action*="edit" i],
   button[title*="etiqueta" i],
   button[aria-label*="etiqueta" i] {
     display: none !important;
     visibility: hidden !important;
-    opacity: 0 !important;
-    width: 0 !important;
-    height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: 0 !important;
     pointer-events: none !important;
   }
 </style>
-<script id="muro-stealth-v2-js">
+<script id="muro-tag-click-edit-js">
   (function () {
-    const hideEditLabels = () => {
-      const candidates = document.querySelectorAll("button, a, span[role='button'], [class*='edit' i]");
-      candidates.forEach((el) => {
-        const text = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        if (text === "editar etiqueta" || text === "editar" || el.dataset.editTag !== undefined) {
+    const EDIT_TEXTS = new Set(["editar etiqueta", "editar"]);
+
+    const isEditControl = (el) => {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.hasAttribute("data-edit-tag") || el.dataset.stealthEditTarget === "1") return true;
+      const tag = el.tagName;
+      if (tag === "BUTTON" || tag === "A") {
+        const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (EDIT_TEXTS.has(txt)) return true;
+      }
+      return false;
+    };
+
+    const hideControls = () => {
+      document.querySelectorAll("button, a, span, [data-edit-tag]").forEach((el) => {
+        if (isEditControl(el)) {
           el.dataset.stealthEditTarget = "1";
           el.style.setProperty("display", "none", "important");
           el.style.setProperty("visibility", "hidden", "important");
@@ -4373,31 +4339,48 @@ async function obtenerCredencialesHash() {
       });
     };
 
-    const run = () => {
-      hideEditLabels();
-      const target = document.getElementById("muro") || document.body;
-      if (!target || target.dataset.stealthObs) return;
-      target.dataset.stealthObs = "1";
-      new MutationObserver(hideEditLabels).observe(target, { childList: true, subtree: true });
+    const findCardEditTarget = (card) => {
+      if (!card) return null;
+      const direct = card.querySelector("[data-edit-tag], [data-stealth-edit-target='1']");
+      if (direct) return direct;
+      const candidates = card.querySelectorAll("button, a");
+      for (const el of candidates) {
+        const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (EDIT_TEXTS.has(txt)) return el;
+      }
+      return null;
+    };
+
+    // Interceptar 1 clic en la etiqueta si la tarjeta tiene control de edición (confesión propia)
+    document.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const tagEl = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag, .category-pill");
+      if (!tagEl) return;
+
+      const card = tagEl.closest(".confession-card, article, .card, [data-id]");
+      const editControl = findCardEditTarget(card);
+      if (!editControl) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+
+      editControl.click();
+    }, true);
+
+    const init = () => {
+      hideControls();
+      const root = document.getElementById("muro") || document.body;
+      if (!root || root.dataset.tagClickObs) return;
+      root.dataset.tagClickObs = "1";
+      new MutationObserver(hideControls).observe(root, { childList: true, subtree: true });
     };
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", run);
+      document.addEventListener("DOMContentLoaded", init);
     } else {
-      run();
+      init();
     }
-
-    // Atajo discreto: doble clic en la etiqueta abre el botón oculto
-    document.addEventListener("dblclick", (e) => {
-      const tag = e.target.closest(".tag-pill, .confession-tag, [data-confession-tag], .badge-tag");
-      if (!tag) return;
-      const card = tag.closest(".confession-card, article, .card, [data-id]");
-      const editBtn = card ? card.querySelector("[data-stealth-edit-target='1'], [data-edit-tag]") : null;
-      if (editBtn) {
-        e.preventDefault();
-        editBtn.click();
-      }
-    });
   })();
 </script>
 </body>
